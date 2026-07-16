@@ -1,0 +1,52 @@
+<Project>
+
+  <!--
+    Central Package Management (Directory.Packages.props).
+    Versions pinned to what is verified & compatible with the INSTALLED .NET 10.0.301 SDK
+    as of 2026-07-16. See docs/research/TECH_STACK_VERIFICATION.md for sources.
+
+    Rule: projects reference packages WITHOUT a Version attribute; the version is set here.
+    No package is added here until a project actually needs it — this list is the planned
+    baseline for PHASE-01+, kept minimal. Every entry is justified in docs/DEPENDENCIES.md.
+  -->
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <!-- Versions are declarative intent for PHASE-01; confirm latest patch at pin time. -->
+  <ItemGroup Label="AspNetCore / OpenAPI (in-box)">
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="EF Core 10 (keep all EF packages in lockstep)">
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.10" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.10" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.10" />
+    <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
+    <!-- Optional secondary provider; pulled in only if the SQL Server build is enabled. -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.10" />
+  </ItemGroup>
+
+  <ItemGroup Label="Observability (OpenTelemetry 1.16.x)">
+    <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.16.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.16.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.16.0" />
+    <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.16.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Auth (external OIDC + JWT resource server; NO Duende)">
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="Testing (xUnit v3, Testcontainers, ArchUnitNET)">
+    <PackageVersion Include="xunit.v3" Version="3.2.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
+    <PackageVersion Include="Testcontainers.PostgreSql" Version="4.13.0" />
+    <PackageVersion Include="ArchUnitNET.xUnitV3" Version="0.12.0" />
+  </ItemGroup>
+
+</Project>

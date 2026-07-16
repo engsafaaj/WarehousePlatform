@@ -1,0 +1,64 @@
+project:
+  name: WarehousePlatform
+  repository: WarehousePlatform
+  target_framework: net10.0
+  sdk_installed: 10.0.301
+  architecture: modular-monolith + clean/hexagonal-per-module
+  database: postgresql-18-primary; sqlserver-2025-optional
+
+status:
+  current_phase: PHASE-00
+  current_phase_status: complete
+  last_completed_phase: PHASE-00
+  last_updated_utc: 2026-07-16T00:00:00Z
+  last_session_summary: >
+    Created the full project brain — AGENTS.md, .agent memory files, research
+    (tech-stack verification, competitor analysis, WMS requirements), planning docs
+    (charter, vision, requirements, scope, glossary, domain model, architecture,
+    data architecture, API guidelines, security, permissions, observability, tests,
+    devops, quality gates, traceability, risks, assumptions, known issues,
+    dependencies, backlog), ADR-0001..0005, phase plans PHASE-00..13, and session
+    prompts. No business code. Stack pinned to installed .NET 10.0.301.
+
+build:
+  status: not-run
+  command: dotnet build -warnAsError
+  last_run_utc: unknown
+  note: no solution or code exists yet (planning-only phase)
+
+tests:
+  status: not-run
+  total: 0
+  passed: 0
+  failed: 0
+  skipped: 0
+  last_run_utc: unknown
+
+quality:
+  warnings: unknown
+  known_issues: 0
+  security_findings: 0
+
+work:
+  completed:
+    - PHASE-00 project brain, research, planning docs, ADRs, phase plans, prompts
+  in_progress: []
+  blocked: []
+  next_actions:
+    - Begin PHASE-01 Solution Bootstrap (only on explicit instruction)
+    - Create the solution and src/ project layout per docs/phases/PHASE-01.md
+    - Wire Central Package Management, analyzers, health endpoints, OpenAPI, Aspire AppHost
+    - Add an initial minimal EF Core migration that applies from an empty DB
+    - Stand up the initial CI pipeline and test projects
+
+decisions:
+  accepted_adrs:
+    - ADR-0001-architecture-style
+    - ADR-0002-database
+    - ADR-0003-authentication
+    - ADR-0004-inventory-ledger
+    - ADR-0005-api-versioning
+  pending_adrs:
+    - self-issuing-oidc (OpenIddict) — decide if/when self-hosted token issuance is required
+    - client-sdk-generator (Kiota vs NSwag)
+    - tenant-isolation-strategy refinement (shared-db vs schema-per-org vs db-per-org) if SaaS is pursued
