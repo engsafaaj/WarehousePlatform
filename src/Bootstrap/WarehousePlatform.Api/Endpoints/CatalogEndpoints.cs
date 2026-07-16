@@ -202,7 +202,14 @@ internal static class CatalogEndpoints
                 return Results.NotFound();
             }
 
-            // PHASE-04 adds the "no movements exist" guard here; PHASE-03 applies the controlled change.
+            // Tracking-flag lock: once any inventory movement exists for the item, its lot/serial/expiry
+            // tracking cannot change (it would corrupt the ledger's assumptions). See ADR-0007/0009.
+            if (await db.InventoryTransactions.AnyAsync(t => t.ItemId == id, ct))
+            {
+                return CatalogHelpers.Conflict("item.has_movements",
+                    "Tracking flags cannot change once the item has inventory movements.");
+            }
+
             item.SetTrackingFlags(request.LotTracked, request.SerialTracked, request.ExpiryTracked);
             await db.SaveChangesAsync(ct);
             return Results.NoContent();

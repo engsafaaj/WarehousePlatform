@@ -4,6 +4,30 @@ Append one entry per session. Newest first. Record exact commands and their resu
 
 ---
 
+## Session 006 — 2026-07-16 — PHASE-05 Inbound & Putaway
+
+**Goal:** Build receiving + putaway, posting entirely through the movement engine.
+
+**Produced**
+- Inbound.Domain: ExpectedReceipt(+lines, tolerance), GoodsReceipt(+lines), PutawayTask, enums.
+- Persistence: configs + DbSets + `InboundService` (atomic idempotent post via engine in a DB transaction, reverse, putaway suggest/complete) + migration `Inbound_Putaway` (5 tables). Extended `MovementEngine` reversal to Quarantine/Block/Move.
+- Api: `InboundEndpoints` (expected-receipts, receipts create/get/post/reverse/labels, putaway list/suggest/complete). 7 inbound permissions + role grants. Tracking-flag lock enforced in the catalog endpoint.
+- Tests: `InboundServiceTests` (full/idempotent/quarantine/blind/lot+serial/reverse/putaway/isolation/tolerance-theory) + `InboundApiTests` (over-tolerance override flow, warehouse scope 403). ADR-0009.
+
+**Commands run + results**
+- `dotnet build -warnaserror` → **succeeded, 0 warnings, 0 errors**.
+- `dotnet ef migrations add Inbound_Putaway_20260716` → succeeded; script verified 5 inbound tables.
+- Ran all 3 test projects via MTP → **88 passed, 3 skipped (Docker), 0 failed** (unit 19, arch 6, integration 63 + 3 skip).
+
+**Notable fix**
+- `ReverseReceiptAsync` ordered ledger transactions by `OrderByDescending(MovementType)`, but the enum is stored as a string → sorted "Receipt" before "Quarantine", reversing the receipt while stock was still quarantined (reversal_insufficient). Fixed with an explicit in-memory order (non-Receipt first).
+
+**Quality Gate:** PASSED — receipts post through the engine, tolerance/blind/lot/serial/quarantine/idempotency/reversal/putaway all tested; warehouse/org scoping enforced.
+
+**Next:** PHASE-06 Internal Operations (only on explicit instruction).
+
+---
+
 ## Session 005 — 2026-07-16 — PHASE-04 Inventory Ledger & Stock Balance ⭐
 
 **Goal:** Build the immutable ledger + rebuildable balance projection — the critical phase.

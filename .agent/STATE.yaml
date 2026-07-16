@@ -7,20 +7,19 @@ project:
   database: postgresql-18-primary; sqlserver-2025-optional
 
 status:
-  current_phase: PHASE-04
+  current_phase: PHASE-05
   current_phase_status: complete-with-docker-caveats
-  last_completed_phase: PHASE-04
+  last_completed_phase: PHASE-05
   last_updated_utc: 2026-07-16T00:00:00Z
   last_session_summary: >
-    Inventory Ledger & Stock Balance (the critical phase). Immutable append-only inventory_transactions
-    (code-level + Postgres trigger) and a rebuildable stock_balances projection with the invariant
-    on_hand = available + reserved + blocked + quarantined and non-negative check constraints. MovementEngine
-    (receipt/issue/move/reserve/release/confirm/block/unblock/quarantine/release/adjust/reverse) with
-    idempotency keys, optimistic concurrency (row version), negative-stock forbidden, lots, serials,
-    FEFO selection, reservations. Reconciliation + full rebuild from ledger. 11 mandatory ledger tests +
-    endpoint scope/permission tests all green on SQLite; real-parallel concurrency + DB-trigger immutability
-    covered by Docker-gated tests (skip locally, run on CI). Build clean (0 warnings). Tests 74 passed /
-    3 skipped (Docker) / 0 failed.
+    Inbound & Putaway. Inbound module (ExpectedReceipt+lines, GoodsReceipt+lines, PutawayTask) with
+    InboundService that posts every stock change through the MovementEngine — atomic (one DB transaction
+    wrapping per-line engine calls) and idempotent (document status + per-line keys). Full/partial/blind
+    receiving, per-line tolerance with an elevated override permission, lot/serial/expiry capture,
+    inspection routing to Quarantined (not Available), label payloads, rule-based putaway suggestion +
+    completion (Move). Reversal (reverses Quarantine before Receipt). Tracking-flag lock now enforced
+    (item with movements). Extended the engine's reversal to Quarantine/Block/Move. Build clean (0 warnings).
+    Tests 88 passed / 3 skipped (Docker) / 0 failed.
 
 build:
   status: succeeded
@@ -33,11 +32,11 @@ tests:
   status: passed
   runner: xunit-v3-on-microsoft-testing-platform
   command: dotnet run --project <test-project>   # solution-level `dotnet test` mis-discovers under MTP
-  total: 77
-  passed: 74
+  total: 91
+  passed: 88
   failed: 0
   skipped: 3   # Docker-gated: migration-apply, real-parallel reservation, DB-trigger immutability
-  breakdown: "unit 19, architecture 6, integration 49 (+3 skipped)"
+  breakdown: "unit 19, architecture 6, integration 63 (+3 skipped)"
   last_run_utc: 2026-07-16T00:00:00Z
 
 quality:
@@ -51,14 +50,15 @@ work:
     - PHASE-01 solution bootstrap
     - PHASE-02 identity/orgs/security
     - PHASE-03 catalog & warehouse topology
-    - PHASE-04 inventory ledger & stock balance (movement engine, idempotency, concurrency, reversal, reconcile/rebuild)
+    - PHASE-04 inventory ledger & stock balance (movement engine)
+    - PHASE-05 inbound & putaway (receiving posts through the engine; tracking-flag lock enforced)
   in_progress: []
   blocked:
     - Real-parallel concurrency, DB-trigger immutability, and live migration-apply need Docker (absent locally; present in CI)
   next_actions:
-    - Begin PHASE-05 Inbound & Putaway (only on explicit instruction)
-    - Expected receipts, receiving (full/partial), tolerances, blind receiving, lot/serial capture, quality routing
-    - Putaway tasks + location suggestions, labels, posting & reversal (posts to the PHASE-04 movement engine)
+    - Begin PHASE-06 Internal Operations (only on explicit instruction)
+    - Relocation, warehouse transfer (multi-step), reservation/allocation, replenishment, blocking, status changes, scrap
+    - Cycle count, physical inventory, adjustments & approvals — all posting through the MovementEngine
 
 decisions:
   accepted_adrs:
@@ -70,12 +70,12 @@ decisions:
     - ADR-0006-tenancy-persistence-audit
     - ADR-0007-catalog-topology
     - ADR-0008-inventory-ledger-implementation
+    - ADR-0009-inbound-putaway
   pending_adrs:
     - self-issuing-oidc (OpenIddict) — decide if/when self-hosted token issuance is required
     - client-sdk-generator (Kiota vs NSwag)
-  phase04_deviations:
-    - StockKey excludes status; buckets are the status decomposition (ADR-0008)
-    - engine surfaces concurrency conflict as 409 (bounded client/gateway retry is the upgrade path)
-    - movement engine + reconcile/rebuild live in Persistence (composition/infra layer), not a separate module project
-    - Adjust movement is increase-only (decreases via Issue/reversal); negative-stock policy toggle is future
-    - real-parallel concurrency + DB-trigger immutability tests are Docker-gated (skip locally, run on CI)
+  phase05_deviations:
+    - InboundService lives in Persistence (composition/infra), consistent with the movement engine
+    - ASN deferred (optional; expected receipts cover inbound planning) — backlog
+    - atomic multi-line posting via an explicit DB transaction wrapping per-line engine SaveChanges
+    - putaway location suggestion is a simple rule (first receivable storage/pick location), pluggable

@@ -38,6 +38,32 @@ public sealed class InventoryEngineHarness : IDisposable
 
     public InventoryReconciliation Reconciliation(WarehouseDbContext context) => new(context);
 
+    public WarehousePlatform.Persistence.Inbound.InboundService Inbound(WarehouseDbContext context, Guid org) =>
+        new(context, Engine(context, org));
+
+    /// <summary>Seeds an item (optionally tracked), a warehouse, a receiving location and a storage location.</summary>
+    public async Task<(Guid ItemId, Guid WarehouseId, Guid ReceivingLocationId, Guid StorageLocationId)> SeedInboundAsync(
+        Guid org, string sku, bool lotTracked = false, bool serialTracked = false)
+    {
+        await using var context = NewContext(org);
+        var uom = UnitOfMeasure.Create(org, $"U{sku}"[..Math.Min(16, sku.Length + 1)], "Each");
+        context.UnitsOfMeasure.Add(uom);
+        var item = Item.Create(org, sku, sku, null, uom.Id, null);
+        if (lotTracked || serialTracked)
+        {
+            item.SetTrackingFlags(lotTracked, serialTracked, false);
+        }
+
+        context.Items.Add(item);
+        var warehouse = Warehouse.Create(org, $"WH-{sku}", "Warehouse");
+        context.Warehouses.Add(warehouse);
+        var receiving = Location.Create(org, warehouse.Id, null, $"DOCK-{sku}", LocationType.Receiving);
+        var storage = Location.Create(org, warehouse.Id, null, $"STOR-{sku}", LocationType.Storage);
+        context.Locations.AddRange(receiving, storage);
+        await context.SaveChangesAsync();
+        return (item.Id, warehouse.Id, receiving.Id, storage.Id);
+    }
+
     /// <summary>Seeds an item (optionally lot/serial tracked), a warehouse and a location; returns their ids.</summary>
     public async Task<(Guid ItemId, Guid WarehouseId, Guid LocationId)> SeedAsync(
         Guid org, string sku, bool lotTracked = false, bool serialTracked = false)

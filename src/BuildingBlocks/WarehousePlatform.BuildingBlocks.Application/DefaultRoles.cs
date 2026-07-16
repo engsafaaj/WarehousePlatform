@@ -26,6 +26,9 @@ public static class DefaultRoles
                 Permissions.InventoryMovementPost, Permissions.InventoryReservationManage,
                 Permissions.InventoryReversalPost, Permissions.InventoryBalanceRead,
                 Permissions.InventoryLedgerRead, Permissions.InventoryReconcile,
+                Permissions.InboundExpectedReceiptWrite, Permissions.InboundReceive,
+                Permissions.InboundReceiveToleranceOverride, Permissions.InboundPost,
+                Permissions.InboundReverse, Permissions.InboundPutawayExecute, Permissions.InboundRead,
             ],
             [Operator] =
             [
@@ -33,6 +36,8 @@ public static class DefaultRoles
                 Permissions.CatalogRead, Permissions.WarehouseTopologyRead,
                 Permissions.InventoryMovementPost, Permissions.InventoryReservationManage,
                 Permissions.InventoryBalanceRead, Permissions.InventoryLedgerRead,
+                Permissions.InboundReceive, Permissions.InboundPost,
+                Permissions.InboundPutawayExecute, Permissions.InboundRead,
             ],
             [Viewer] =
             [

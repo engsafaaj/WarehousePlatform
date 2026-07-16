@@ -28,6 +28,7 @@ A professional, API-First warehouse & inventory platform. The API is the single 
 - 0006 Tenancy (shared-DB `OrganizationId` global filter), single `WarehouseDbContext`, flat permission model, immutable audit.
 - 0007 Catalog/topology: star UOM model, optional topology depth (location address segments), tracking-flag lifecycle.
 - 0008 Inventory ledger implementation: immutability (code + DB trigger), StockKey/buckets, idempotency, optimistic concurrency, negative-stock forbidden, FEFO, reconcile/rebuild.
+- 0009 Inbound: per-line tolerance + override permission, blind receiving, atomic idempotent posting via the engine, quarantine routing, rule-based putaway suggestion.
 
 ## What must not be broken
 The domain rules above; the API/security/database rules in [AGENTS.md](../AGENTS.md); one-phase-per-session; no secrets in repo; tests written with code; Quality Gate before advancing.
@@ -36,7 +37,10 @@ The domain rules above; the API/security/database rules in [AGENTS.md](../AGENTS
 .NET SDK 10.0.301 / C# 14 / ASP.NET Core 10 (in-box OpenAPI 3.1) / EF Core 10 / PostgreSQL 18 / Aspire 13.x (dev only) / OpenTelemetry 1.16 / xUnit v3 + Testcontainers + ArchUnitNET. Clients: WPF, MAUI (Android/iOS/MacCatalyst/Windows), Blazor Web App (BFF). Details: [docs/research/TECH_STACK_VERIFICATION.md](../docs/research/TECH_STACK_VERIFICATION.md).
 
 ## Current phase
-**PHASE-04 — Inventory Ledger & Stock Balance: COMPLETE (with Docker caveats).** The heart of the system. Immutable append-only `inventory_transactions` (code-level rule + Postgres append-only trigger) and a rebuildable `stock_balances` projection with invariant `on_hand = available + reserved + blocked + quarantined` and non-negative constraints. `MovementEngine` (receipt/issue/move/reserve/release/confirm/block/unblock/quarantine/adjust/reverse) with idempotency keys, optimistic concurrency (row version), negative-stock forbidden by default, lots, serials, FEFO, reservations; reconciliation + full rebuild from the ledger. 11 mandatory ledger tests green. See [ADR-0008](../docs/decisions/ADR-0008-inventory-ledger-implementation.md). Next: **PHASE-05 (Inbound & Putaway)**.
+**PHASE-05 — Inbound & Putaway: COMPLETE (with Docker caveats).** Inbound module (ExpectedReceipt, GoodsReceipt, PutawayTask) + `InboundService` that posts every stock change through the `MovementEngine` — atomic (one DB transaction) and idempotent (document status + per-line keys). Full/partial/blind receiving, per-line tolerance with an elevated override permission, lot/serial/expiry capture, inspection routing to Quarantined, label payloads, rule-based putaway suggest+complete (Move). Reversal reverses Quarantine before Receipt. Tracking-flag lock now enforced. See [ADR-0009](../docs/decisions/ADR-0009-inbound-putaway.md). Next: **PHASE-06 (Internal Operations)**.
+
+## PHASE-04 foundation (still in force)
+Immutable append-only ledger (code + Postgres trigger) + rebuildable `stock_balances` projection. `MovementEngine` is the single posting path — idempotency, optimistic concurrency (409), negative-stock forbidden, lots/serials/FEFO, reversal. **All later phases (inbound/internal/outbound) post through it; never write balances directly.**
 
 ## Ledger rules (do not break)
 - The ledger is append-only and the single source of truth; `stock_balances` is a rebuildable projection (never a bare quantity). Correct stock only by appending reversal movements.
@@ -55,7 +59,7 @@ JWT auth (alg=none rejected), permission authz (`perm:<x>`), central tenant isol
 `dotnet build -warnaserror` → succeeded, **0 warnings, 0 errors**.
 
 ## Test status
-xUnit v3 (Microsoft Testing Platform). **74 passed, 3 skipped, 0 failed** (77 total: unit 19, architecture 6, integration 49 + 3 Docker-gated skips). Run tests with `dotnet run --project <test-project>` (solution-level `dotnet test` mis-discovers under MTP).
+xUnit v3 (Microsoft Testing Platform). **88 passed, 3 skipped, 0 failed** (91 total: unit 19, architecture 6, integration 63 + 3 Docker-gated skips). Run tests with `dotnet run --project <test-project>` (solution-level `dotnet test` mis-discovers under MTP).
 
 ## Deviations (see STATE.yaml)
 Architecture tests use reflection (ArchUnitNET not on NuGet); SQLite is the functional-test DB (no Docker); single DbContext composition (ADR-0006); star UOM model + optional topology depth (ADR-0007); StockKey excludes status (buckets are the decomposition) + engine conflicts surface as 409 (ADR-0008); Aspire AppHost + real-parallel concurrency + DB-trigger immutability + live migration-apply deferred to Docker/CI.
@@ -64,4 +68,4 @@ Architecture tests use reflection (ArchUnitNET not on NuGet); SQLite is the func
 Ledger/balance divergence; concurrency bugs on reservation/picking; idempotency gaps causing double movements; tenant data leakage; scope creep/over-engineering; solo-maintainer bus factor. Full register: [docs/RISKS.md](../docs/RISKS.md).
 
 ## Next step
-Begin **PHASE-05 — Inbound & Putaway** (only on explicit instruction). See [.agent/NEXT_ACTIONS.md](NEXT_ACTIONS.md) and [docs/phases/PHASE-05.md](../docs/phases/PHASE-05.md). Inbound documents post to the PHASE-04 `MovementEngine`.
+Begin **PHASE-06 — Internal Operations** (only on explicit instruction). See [.agent/NEXT_ACTIONS.md](NEXT_ACTIONS.md) and [docs/phases/PHASE-06.md](../docs/phases/PHASE-06.md). Relocation/transfer/reservation/count/adjust — all post through the `MovementEngine`.

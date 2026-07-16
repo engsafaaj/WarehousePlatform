@@ -6,6 +6,7 @@ using WarehousePlatform.BuildingBlocks.Domain;
 using WarehousePlatform.Modules.Audit.Domain;
 using WarehousePlatform.Modules.Catalog.Domain;
 using WarehousePlatform.Modules.IdentityAccess.Domain;
+using WarehousePlatform.Modules.Inbound.Domain;
 using WarehousePlatform.Modules.Inventory.Domain;
 using WarehousePlatform.Modules.Organizations.Domain;
 using WarehousePlatform.Modules.Warehouses.Domain;
@@ -53,6 +54,11 @@ public sealed class WarehouseDbContext(
     public DbSet<SerialUnit> SerialUnits => Set<SerialUnit>();
     public DbSet<Reservation> Reservations => Set<Reservation>();
     public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
+
+    // Inbound & putaway (PHASE-05)
+    public DbSet<ExpectedReceipt> ExpectedReceipts => Set<ExpectedReceipt>();
+    public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
+    public DbSet<PutawayTask> PutawayTasks => Set<PutawayTask>();
 
     // Referenced by the global query filter; evaluated by EF per query, not baked into the model.
     private bool TenantFilterBypassed => tenant.IsUnscoped;

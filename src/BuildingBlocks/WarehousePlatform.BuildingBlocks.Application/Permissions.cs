@@ -38,6 +38,15 @@ public static class Permissions
     public const string InventoryReconcile = "inventory.reconcile";
     public const string InventoryRebuild = "inventory.rebuild";
 
+    // Inbound & putaway (PHASE-05).
+    public const string InboundExpectedReceiptWrite = "inbound.expectedreceipt.write";
+    public const string InboundReceive = "inbound.receive";
+    public const string InboundReceiveToleranceOverride = "inbound.receive.tolerance.override";
+    public const string InboundPost = "inbound.post";
+    public const string InboundReverse = "inbound.reverse";
+    public const string InboundPutawayExecute = "inbound.putaway.execute";
+    public const string InboundRead = "inbound.read";
+
     public static IReadOnlyList<string> All { get; } =
     [
         OrganizationsRead, OrganizationsWrite,
@@ -51,5 +60,7 @@ public static class Permissions
         WarehouseTopologyRead, WarehouseTopologyWrite,
         InventoryMovementPost, InventoryReservationManage, InventoryReversalPost,
         InventoryBalanceRead, InventoryLedgerRead, InventoryReconcile, InventoryRebuild,
+        InboundExpectedReceiptWrite, InboundReceive, InboundReceiveToleranceOverride,
+        InboundPost, InboundReverse, InboundPutawayExecute, InboundRead,
     ];
 }

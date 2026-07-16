@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\Modules\Inventory\WarehousePlatform.Modules.Inventory.Domain\WarehousePlatform.Modules.Inventory.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Catalog\WarehousePlatform.Modules.Catalog.Domain\WarehousePlatform.Modules.Catalog.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Warehouses\WarehousePlatform.Modules.Warehouses.Domain\WarehousePlatform.Modules.Warehouses.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inbound\WarehousePlatform.Modules.Inbound.Domain\WarehousePlatform.Modules.Inbound.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

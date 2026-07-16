@@ -5,6 +5,25 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Dates ar
 
 ## [Unreleased]
 
+### PHASE-05 — Inbound & Putaway — 2026-07-16
+
+Receiving and putaway, posting entirely through the movement engine. Build clean (0 warnings); 88 tests pass, 3 Docker-gated skips.
+
+**Added**
+- `Inbound` module: `ExpectedReceipt` (+ lines with per-line tolerance), `GoodsReceipt` (+ lines; Draft/Posted/Reversed), `PutawayTask` (suggest-then-confirm).
+- `InboundService`: posts every stock change through `MovementEngine`. Receipt posting is atomic (one DB transaction wrapping per-line engine calls) and idempotent (document status + per-line idempotency keys). Reversal reverses Quarantine before Receipt; putaway completion posts a `Move`.
+- Receiving: full / partial (accumulates received qty) / blind (no expected doc); per-line tolerance with a distinct elevated `inbound.receive.tolerance.override` permission; lot/serial/expiry capture; inspection routing posts Receipt + Quarantine so stock is Quarantined, not Available.
+- Label payloads from receipt lines; rule-based putaway location suggestion (first receivable storage/pick location) + completion move.
+- Endpoints `/api/v1/inbound/*`: expected-receipts (list/create/close), receipts (create/get/post/reverse/labels), putaway-tasks (list/suggest-location/complete) — permission-guarded, warehouse-scoped, Idempotency-Key on post/complete.
+- Enforced the **tracking-flag lock**: the catalog tracking-flags endpoint returns 409 once the item has any inventory transaction.
+- Extended `MovementEngine` reversal to Quarantine/Block/Move. EF migration `Inbound_Putaway` (5 tables). ADR-0009. 7 inbound permissions.
+
+**Fixed**
+- `ReverseReceiptAsync` ordered ledger transactions by the string-mapped `MovementType`, sorting "Receipt" before "Quarantine" and reversing a receipt while stock was still quarantined; now ordered explicitly (status shifts first).
+
+**Deviations (see ADR-0009 / STATE.yaml)**
+- `InboundService` lives in `Persistence`; ASN deferred (optional; backlog); atomic multi-line posting via an explicit DB transaction; putaway suggestion is a simple pluggable rule.
+
 ### PHASE-04 — Inventory Ledger & Stock Balance — 2026-07-16 ⭐
 
 The core of the platform. Build clean (0 warnings); 74 tests pass, 3 Docker-gated skips. All 11 mandatory ledger tests green.

@@ -29,6 +29,7 @@ var connectionString = builder.Configuration.GetConnectionString("warehouse")
 builder.Services.AddDbContext<WarehouseDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<WarehousePlatform.Persistence.Inventory.MovementEngine>();
 builder.Services.AddScoped<WarehousePlatform.Persistence.Inventory.InventoryReconciliation>();
+builder.Services.AddScoped<WarehousePlatform.Persistence.Inbound.InboundService>();
 
 // Authentication, authorization, tenant context, security middleware, rate limiting.
 builder.AddWarehouseSecurity();
@@ -55,6 +56,7 @@ app.MapCatalogEndpoints();
 app.MapWarehouseTopologyEndpoints();
 app.MapImportExportEndpoints();
 app.MapInventoryEndpoints();
+app.MapInboundEndpoints();
 
 // Dev convenience only: best-effort migrate + seed when a database is actually reachable.
 // Production applies migrations and seeds as controlled deploy steps (see AGENTS.md / DevOps docs).

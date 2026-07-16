@@ -589,6 +589,249 @@ namespace WarehousePlatform.Persistence.Migrations
                     b.ToTable("user_warehouse_access", (string)null);
                 });
 
+            modelBuilder.Entity("WarehousePlatform.Modules.Inbound.Domain.ExpectedReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("SupplierRef")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("supplier_ref");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "WarehouseId", "Status");
+
+                    b.ToTable("expected_receipts", (string)null);
+                });
+
+            modelBuilder.Entity("WarehousePlatform.Modules.Inbound.Domain.ExpectedReceiptLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("ExpectedQty")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("expected_qty");
+
+                    b.Property<Guid>("ExpectedReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("expected_receipt_id");
+
+                    b.Property<bool>("IsClosed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_closed");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<decimal>("OverTolerance")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("over_tolerance");
+
+                    b.Property<decimal>("ReceivedQty")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("received_qty");
+
+                    b.Property<decimal>("UnderTolerance")
+                        .HasPrecision(9, 4)
+                        .HasColumnType("numeric(9,4)")
+                        .HasColumnName("under_tolerance");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpectedReceiptId");
+
+                    b.ToTable("expected_receipt_lines", (string)null);
+                });
+
+            modelBuilder.Entity("WarehousePlatform.Modules.Inbound.Domain.GoodsReceipt", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ExpectedReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("expected_receipt_id");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<Guid>("ReceivingLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("receiving_location_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpectedReceiptId");
+
+                    b.HasIndex("OrganizationId", "WarehouseId", "Status");
+
+                    b.ToTable("goods_receipts", (string)null);
+                });
+
+            modelBuilder.Entity("WarehousePlatform.Modules.Inbound.Domain.GoodsReceiptLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("ExpectedReceiptLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("expected_receipt_line_id");
+
+                    b.Property<Guid>("GoodsReceiptId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_receipt_id");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<DateOnly?>("LotExpiry")
+                        .HasColumnType("date")
+                        .HasColumnName("lot_expiry");
+
+                    b.Property<string>("LotNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("lot_number");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("quantity");
+
+                    b.Property<Guid?>("ReasonCodeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reason_code_id");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("serial_number");
+
+                    b.Property<bool>("ToInspection")
+                        .HasColumnType("boolean")
+                        .HasColumnName("to_inspection");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GoodsReceiptId");
+
+                    b.ToTable("goods_receipt_lines", (string)null);
+                });
+
+            modelBuilder.Entity("WarehousePlatform.Modules.Inbound.Domain.PutawayTask", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("FromLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("from_location_id");
+
+                    b.Property<Guid>("GoodsReceiptLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("goods_receipt_line_id");
+
+                    b.Property<Guid>("ItemId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("item_id");
+
+                    b.Property<string>("LotNumber")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("lot_number");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("organization_id");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("numeric(18,4)")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("serial_number");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("SuggestedLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("suggested_location_id");
+
+                    b.Property<Guid?>("ToLocationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("to_location_id");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
+
+                    b.Property<Guid>("WarehouseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("warehouse_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId", "WarehouseId", "Status");
+
+                    b.ToTable("putaway_tasks", (string)null);
+                });
+
             modelBuilder.Entity("WarehousePlatform.Modules.Inventory.Domain.IdempotencyRecord", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1251,6 +1494,24 @@ namespace WarehousePlatform.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("WarehousePlatform.Modules.Inbound.Domain.ExpectedReceiptLine", b =>
+                {
+                    b.HasOne("WarehousePlatform.Modules.Inbound.Domain.ExpectedReceipt", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("ExpectedReceiptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("WarehousePlatform.Modules.Inbound.Domain.GoodsReceiptLine", b =>
+                {
+                    b.HasOne("WarehousePlatform.Modules.Inbound.Domain.GoodsReceipt", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("GoodsReceiptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("WarehousePlatform.Modules.Catalog.Domain.Item", b =>
                 {
                     b.Navigation("Barcodes");
@@ -1268,6 +1529,16 @@ namespace WarehousePlatform.Persistence.Migrations
             modelBuilder.Entity("WarehousePlatform.Modules.IdentityAccess.Domain.ServiceClient", b =>
                 {
                     b.Navigation("Permissions");
+                });
+
+            modelBuilder.Entity("WarehousePlatform.Modules.Inbound.Domain.ExpectedReceipt", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("WarehousePlatform.Modules.Inbound.Domain.GoodsReceipt", b =>
+                {
+                    b.Navigation("Lines");
                 });
 #pragma warning restore 612, 618
         }

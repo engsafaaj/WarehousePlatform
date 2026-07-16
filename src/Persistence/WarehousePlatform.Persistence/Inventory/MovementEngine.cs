@@ -443,6 +443,37 @@ public sealed class MovementEngine(WarehouseDbContext db, ICurrentUser currentUs
                 return Result.Success();
             }
 
+            case MovementType.Quarantine:
+            case MovementType.Block:
+            {
+                var balance = await GetBalanceAsync(org, original.WarehouseId, original.ItemId, original.ToLocationId!.Value, original.LotId, original.SerialId, ct);
+                var release = balance is null
+                    ? Result.Failure(new Error("inventory.reversal_insufficient", "Cannot reverse: balance missing."))
+                    : original.MovementType == MovementType.Quarantine ? balance.ReleaseQuarantine(original.Quantity) : balance.Unblock(original.Quantity);
+                if (release.IsFailure)
+                {
+                    return release;
+                }
+
+                balances.Add(balance!);
+                return Result.Success();
+            }
+
+            case MovementType.Move:
+            {
+                var toBalance = await GetBalanceAsync(org, original.WarehouseId, original.ItemId, original.ToLocationId!.Value, original.LotId, original.SerialId, ct);
+                if (toBalance is null || toBalance.Issue(original.Quantity, AllowNegative).IsFailure)
+                {
+                    return Result.Failure(new Error("inventory.reversal_insufficient", "Cannot reverse move: stock already moved."));
+                }
+
+                var fromBalance = await GetOrCreateBalanceAsync(org, original.WarehouseId, original.ItemId, original.FromLocationId!.Value, original.LotId, original.SerialId, ct);
+                fromBalance.Receive(original.Quantity);
+                balances.Add(toBalance);
+                balances.Add(fromBalance);
+                return Result.Success();
+            }
+
             default:
                 return Result.Failure(new Error("inventory.reversal_unsupported", $"Reversal of {original.MovementType} is not supported."));
         }

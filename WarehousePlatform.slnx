@@ -20,6 +20,9 @@
   <Folder Name="/src/Modules/IdentityAccess/">
     <Project Path="src/Modules/IdentityAccess/WarehousePlatform.Modules.IdentityAccess.Domain/WarehousePlatform.Modules.IdentityAccess.Domain.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Inbound/">
+    <Project Path="src/Modules/Inbound/WarehousePlatform.Modules.Inbound.Domain/WarehousePlatform.Modules.Inbound.Domain.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Inventory/">
     <Project Path="src/Modules/Inventory/WarehousePlatform.Modules.Inventory.Contracts/WarehousePlatform.Modules.Inventory.Contracts.csproj" />
     <Project Path="src/Modules/Inventory/WarehousePlatform.Modules.Inventory.Domain/WarehousePlatform.Modules.Inventory.Domain.csproj" />

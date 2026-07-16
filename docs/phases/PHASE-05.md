@@ -1,5 +1,7 @@
 # PHASE-05 — Inbound & Putaway
 
+> **STATUS: COMPLETE (with Docker caveats) — 2026-07-16.** Build clean (0 warnings); 88 tests pass, 3 Docker-gated skips. Inbound module (ExpectedReceipt/GoodsReceipt/PutawayTask) + `InboundService` posts every stock change through `MovementEngine` — atomic + idempotent. Full/partial/blind receiving, per-line tolerance + override permission, lot/serial/expiry capture, inspection→Quarantined routing, labels, rule-based putaway suggest+complete, reversal. Tracking-flag lock enforced. Quality Gate PASSED. See [.agent/CURRENT_PHASE.md](../../.agent/CURRENT_PHASE.md), [ADR-0009](../decisions/ADR-0009-inbound-putaway.md). Deviations: `InboundService` in Persistence; ASN deferred; putaway suggestion is a simple pluggable rule.
+
 ## 1. Phase name
 Inbound & Putaway.
 
