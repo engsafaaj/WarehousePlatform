@@ -1,5 +1,7 @@
 # PHASE-01 — Solution Bootstrap
 
+> **STATUS: COMPLETE (with Docker caveats) — 2026-07-16.** Build clean (0 warnings); 18 tests pass, 1 Docker-gated skip; baseline migration verified via idempotent SQL. Deviations from the plan below: architecture tests are reflection-based (ArchUnitNET not on NuGet under that id); the Aspire AppHost and the live migration-apply test are deferred to a Docker-capable environment / CI (they do not block the phase — the AppHost is dev-orchestration only); only the reference Inventory module was created (other modules added per their phase). See [.agent/CURRENT_PHASE.md](../../.agent/CURRENT_PHASE.md) and [KNOWN_ISSUES.md](../KNOWN_ISSUES.md) KI-002..KI-004.
+
 ## 1. Phase name
 Solution Bootstrap.
 

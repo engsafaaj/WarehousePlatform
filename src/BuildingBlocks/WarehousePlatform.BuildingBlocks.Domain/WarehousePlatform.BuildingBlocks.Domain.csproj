@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Pure domain building blocks. MUST NOT reference EF Core, ASP.NET Core, or Npgsql.
+       Enforced by the architecture tests. -->
+
+</Project>

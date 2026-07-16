@@ -7,49 +7,54 @@ project:
   database: postgresql-18-primary; sqlserver-2025-optional
 
 status:
-  current_phase: PHASE-00
-  current_phase_status: complete
-  last_completed_phase: PHASE-00
+  current_phase: PHASE-01
+  current_phase_status: complete-with-docker-caveats
+  last_completed_phase: PHASE-01
   last_updated_utc: 2026-07-16T00:00:00Z
   last_session_summary: >
-    Created the full project brain — AGENTS.md, .agent memory files, research
-    (tech-stack verification, competitor analysis, WMS requirements), planning docs
-    (charter, vision, requirements, scope, glossary, domain model, architecture,
-    data architecture, API guidelines, security, permissions, observability, tests,
-    devops, quality gates, traceability, risks, assumptions, known issues,
-    dependencies, backlog), ADR-0001..0005, phase plans PHASE-00..13, and session
-    prompts. No business code. Stack pinned to installed .NET 10.0.301.
+    Bootstrapped the solution: 10 projects (BuildingBlocks.Domain/Infrastructure,
+    ServiceDefaults, Api, one reference Inventory module = Domain+Contracts, and 3 test
+    projects). ASP.NET Core 10 API with /api/v1/ping, /health/live, /health/ready,
+    in-box OpenAPI 3.1, ProblemDetails, correlation-id middleware. EF Core 10 + Npgsql
+    baseline migration (platform_meta) verified via idempotent SQL script. OpenTelemetry
+    wired in ServiceDefaults. Central Package Management + analyzers + warnings-as-errors
+    enforced. Build clean (0 warnings). Tests 18 passed / 1 skipped (Docker) / 0 failed.
+    Deviations: architecture tests use reflection (ArchUnitNET not published on NuGet);
+    Aspire AppHost deferred (Docker unavailable here, dev-orchestration only).
 
 build:
-  status: not-run
-  command: dotnet build -warnAsError
-  last_run_utc: unknown
-  note: no solution or code exists yet (planning-only phase)
+  status: succeeded
+  command: dotnet build -warnaserror
+  warnings: 0
+  errors: 0
+  last_run_utc: 2026-07-16T00:00:00Z
 
 tests:
-  status: not-run
-  total: 0
-  passed: 0
+  status: passed
+  runner: xunit-v3-on-microsoft-testing-platform
+  command: dotnet run --project <test-project>   # solution-level `dotnet test` mis-discovers under MTP
+  total: 19
+  passed: 18
   failed: 0
-  skipped: 0
-  last_run_utc: unknown
+  skipped: 1   # DatabaseMigrationTests — Docker/Testcontainers unavailable on this machine
+  last_run_utc: 2026-07-16T00:00:00Z
 
 quality:
-  warnings: unknown
-  known_issues: 0
-  security_findings: 0
+  warnings: 0
+  known_issues: 3   # MTP dotnet-test discovery; Docker-gated migration test; Aspire AppHost deferred
+  security_findings: 0   # NU1903 (Microsoft.OpenApi 2.0.0) resolved by pinning 2.11.0
 
 work:
   completed:
     - PHASE-00 project brain, research, planning docs, ADRs, phase plans, prompts
+    - PHASE-01 solution bootstrap (build+tests green; migration verified; CI defined)
   in_progress: []
-  blocked: []
+  blocked:
+    - Live migration-apply test and Aspire AppHost run require Docker (absent locally; present in CI)
   next_actions:
-    - Begin PHASE-01 Solution Bootstrap (only on explicit instruction)
-    - Create the solution and src/ project layout per docs/phases/PHASE-01.md
-    - Wire Central Package Management, analyzers, health endpoints, OpenAPI, Aspire AppHost
-    - Add an initial minimal EF Core migration that applies from an empty DB
-    - Stand up the initial CI pipeline and test projects
+    - Begin PHASE-02 Identity, Organizations & Security Foundation (only on explicit instruction)
+    - External OIDC + JWT resource server, Organizations, roles/permissions, warehouse-scoped access
+    - Audit foundation, security headers, rate limiting, ProblemDetails codes, authz + tenant-isolation tests
 
 decisions:
   accepted_adrs:
@@ -62,3 +67,7 @@ decisions:
     - self-issuing-oidc (OpenIddict) — decide if/when self-hosted token issuance is required
     - client-sdk-generator (Kiota vs NSwag)
     - tenant-isolation-strategy refinement (shared-db vs schema-per-org vs db-per-org) if SaaS is pursued
+  phase01_deviations:
+    - architecture-tests-use-reflection-instead-of-ArchUnitNET (package id not on NuGet)
+    - aspire-apphost-deferred (Docker unavailable locally; dev-orchestration only, not a runtime dep)
+    - 15-module-stubs-not-created (only reference Inventory module; others added per their phase)

@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Bootstrap/">
+    <Project Path="src/Bootstrap/WarehousePlatform.Api/WarehousePlatform.Api.csproj" />
+    <Project Path="src/Bootstrap/WarehousePlatform.ServiceDefaults/WarehousePlatform.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/WarehousePlatform.BuildingBlocks.Domain/WarehousePlatform.BuildingBlocks.Domain.csproj" />
+    <Project Path="src/BuildingBlocks/WarehousePlatform.BuildingBlocks.Infrastructure/WarehousePlatform.BuildingBlocks.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Inventory/">
+    <Project Path="src/Modules/Inventory/WarehousePlatform.Modules.Inventory.Contracts/WarehousePlatform.Modules.Inventory.Contracts.csproj" />
+    <Project Path="src/Modules/Inventory/WarehousePlatform.Modules.Inventory.Domain/WarehousePlatform.Modules.Inventory.Domain.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WarehousePlatform.ArchitectureTests/WarehousePlatform.ArchitectureTests.csproj" />
+    <Project Path="tests/WarehousePlatform.IntegrationTests/WarehousePlatform.IntegrationTests.csproj" />
+    <Project Path="tests/WarehousePlatform.UnitTests/WarehousePlatform.UnitTests.csproj" />
+  </Folder>
+</Solution>

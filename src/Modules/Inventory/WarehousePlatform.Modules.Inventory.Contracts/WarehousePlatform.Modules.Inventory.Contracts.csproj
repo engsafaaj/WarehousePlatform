@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Public cross-module contracts (DTOs, integration events) for the Inventory module.
+       Other modules may reference ONLY this project, never Inventory's Domain/Infrastructure. -->
+
+</Project>

@@ -39,5 +39,18 @@ dotnet_naming_symbols.async_methods.required_modifiers = async
 dotnet_naming_style.end_in_async.required_suffix = Async
 dotnet_naming_style.end_in_async.capitalization = pascal_case
 
-# Domain guardrails are enforced by ArchUnitNET architecture tests, not editorconfig.
+# CA1716: no VB in this stack — allow domain types like `Error` to keep their natural names.
+dotnet_diagnostic.CA1716.severity = none
+
+# Domain guardrails are enforced by reflection-based architecture tests, not editorconfig.
 # See docs/TEST_STRATEGY.md and docs/ARCHITECTURE.md.
+
+# --- Test projects: relax rules that don't apply to test code ---
+[tests/**/*.cs]
+dotnet_diagnostic.CA1707.severity = none    # underscore_test_names are idiomatic and readable
+dotnet_diagnostic.CA1859.severity = none    # interface-typed locals are intentional in tests
+dotnet_diagnostic.xUnit1051.severity = none # cancellation-token plumbing is noise in bootstrap tests
+
+# --- EF Core generated migrations: not subject to our style/quality rules ---
+[**/Migrations/*.cs]
+generated_code = true

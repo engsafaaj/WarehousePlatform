@@ -3,11 +3,11 @@
   <!--
     Central Package Management (Directory.Packages.props).
     Versions pinned to what is verified & compatible with the INSTALLED .NET 10.0.301 SDK
-    as of 2026-07-16. See docs/research/TECH_STACK_VERIFICATION.md for sources.
+    and the AspNetCore/EF 10 runtimes present on this machine, as of 2026-07-16.
+    See docs/research/TECH_STACK_VERIFICATION.md for sources.
 
-    Rule: projects reference packages WITHOUT a Version attribute; the version is set here.
-    No package is added here until a project actually needs it — this list is the planned
-    baseline for PHASE-01+, kept minimal. Every entry is justified in docs/DEPENDENCIES.md.
+    Projects reference packages WITHOUT a Version attribute; the version is set here.
+    Every entry is justified in docs/DEPENDENCIES.md.
   -->
 
   <PropertyGroup>
@@ -15,9 +15,12 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
 
-  <!-- Versions are declarative intent for PHASE-01; confirm latest patch at pin time. -->
-  <ItemGroup Label="AspNetCore / OpenAPI (in-box)">
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
+  <ItemGroup Label="AspNetCore / OpenAPI (in-box; matches installed 10.0.9 runtime)">
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.9" />
+    <!-- Transitively pinned above the vulnerable 2.0.0 (GHSA-v5pm-xwqc-g5wc / NU1903). -->
+    <PackageVersion Include="Microsoft.OpenApi" Version="2.11.0" />
+    <!-- Used from PHASE-02 onward. -->
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.9" />
   </ItemGroup>
 
   <ItemGroup Label="EF Core 10 (keep all EF packages in lockstep)">
@@ -25,7 +28,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.10" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.10" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
-    <!-- Optional secondary provider; pulled in only if the SQL Server build is enabled. -->
+    <!-- Optional secondary provider; referenced only if the SQL Server build is enabled. -->
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.10" />
   </ItemGroup>
 
@@ -33,20 +36,17 @@
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.16.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.16.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.16.0" />
+    <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.16.0" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.16.0" />
   </ItemGroup>
 
-  <ItemGroup Label="Auth (external OIDC + JWT resource server; NO Duende)">
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.0" />
-  </ItemGroup>
-
-  <ItemGroup Label="Testing (xUnit v3, Testcontainers, ArchUnitNET)">
-    <PackageVersion Include="xunit.v3" Version="3.2.2" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.0" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
+  <ItemGroup Label="Testing (xUnit v3 on Microsoft Testing Platform, Testcontainers)">
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="3.2.2" />
+    <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.9" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.13.0" />
-    <PackageVersion Include="ArchUnitNET.xUnitV3" Version="0.12.0" />
   </ItemGroup>
+  <!-- Architecture rules (Domain purity, no generic repository) are enforced by reflection-based
+       tests in WarehousePlatform.ArchitectureTests — no extra dependency. See docs/TEST_STRATEGY.md. -->
+
 
 </Project>

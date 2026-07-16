@@ -33,16 +33,19 @@ The domain rules above; the API/security/database rules in [AGENTS.md](../AGENTS
 .NET SDK 10.0.301 / C# 14 / ASP.NET Core 10 (in-box OpenAPI 3.1) / EF Core 10 / PostgreSQL 18 / Aspire 13.x (dev only) / OpenTelemetry 1.16 / xUnit v3 + Testcontainers + ArchUnitNET. Clients: WPF, MAUI (Android/iOS/MacCatalyst/Windows), Blazor Web App (BFF). Details: [docs/research/TECH_STACK_VERIFICATION.md](../docs/research/TECH_STACK_VERIFICATION.md).
 
 ## Current phase
-**PHASE-00 — Discovery, Research & Project Brain: COMPLETE.** Planning artifacts only; no code.
+**PHASE-01 — Solution Bootstrap: COMPLETE (with Docker caveats).** Compiling, runnable skeleton: 10 projects, ASP.NET Core 10 API (`/api/v1/ping`, `/health/live`, `/health/ready`, in-box OpenAPI 3.1, ProblemDetails, correlation id), EF Core 10 + Npgsql baseline migration, OpenTelemetry, Central Package Management, warnings-as-errors, CI. Next: PHASE-02.
 
 ## Build status
-N/A — no solution or code exists yet. First runnable build is PHASE-01.
+`dotnet build -warnaserror` → succeeded, **0 warnings, 0 errors**.
 
 ## Test status
-N/A — no tests exist yet.
+xUnit v3 (Microsoft Testing Platform). **18 passed, 1 skipped, 0 failed** (19 total). The 1 skip is the Testcontainers migration test — Docker is unavailable locally (runs on CI). Run tests with `dotnet run --project <test-project>` (solution-level `dotnet test` mis-discovers under MTP).
+
+## PHASE-01 deviations (see STATE.yaml)
+Architecture tests use reflection (ArchUnitNET isn't published on NuGet under that id); Aspire AppHost deferred (Docker-only, dev-orchestration); only the reference Inventory module exists (other modules added per their phase).
 
 ## Top risks
 Ledger/balance divergence; concurrency bugs on reservation/picking; idempotency gaps causing double movements; tenant data leakage; scope creep/over-engineering; solo-maintainer bus factor. Full register: [docs/RISKS.md](../docs/RISKS.md).
 
 ## Next step
-Begin **PHASE-01 — Solution Bootstrap** (only on explicit instruction). See [.agent/NEXT_ACTIONS.md](NEXT_ACTIONS.md) and [docs/phases/PHASE-01.md](../docs/phases/PHASE-01.md).
+Begin **PHASE-02 — Identity, Organizations & Security Foundation** (only on explicit instruction). See [.agent/NEXT_ACTIONS.md](NEXT_ACTIONS.md) and [docs/phases/PHASE-02.md](../docs/phases/PHASE-02.md).

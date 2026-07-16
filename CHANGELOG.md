@@ -5,6 +5,26 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Dates ar
 
 ## [Unreleased]
 
+### PHASE-01 — Solution Bootstrap — 2026-07-16
+
+Compiling, runnable, tested skeleton. Build clean (0 warnings); 18 tests pass, 1 Docker-gated skip.
+
+**Added**
+- Solution `WarehousePlatform.slnx` with 10 projects: `BuildingBlocks.Domain` (Entity, AggregateRoot, ValueObject, Result/Error, IClock, Money, Quantity), `BuildingBlocks.Infrastructure` (PlatformDbContext, PlatformMeta baseline, UtcClock, design-time factory, baseline migration), `ServiceDefaults` (OpenTelemetry), `Api` (ASP.NET Core 10), the reference `Modules.Inventory` (Domain + Contracts), and 3 test projects.
+- API endpoints: `GET /api/v1/ping`, `GET /health/live`, `GET /health/ready`, `GET /openapi/v1.json` (in-box OpenAPI 3.1). ProblemDetails + correlation-id middleware.
+- EF Core 10 + Npgsql baseline migration `platform_meta` (snake_case, `timestamptz`); idempotent SQL script verified.
+- xUnit v3 (Microsoft Testing Platform) tests: unit (Money/Quantity/UtcClock), reflection-based architecture (Domain purity, no generic repository), integration (WebApplicationFactory smoke + Testcontainers migration).
+- CI at `.github/workflows/ci.yml`; finalized Central Package Management and analyzer/warnings-as-errors policy.
+
+**Changed**
+- Pinned `Microsoft.OpenApi` to 2.11.0 to resolve NU1903 (vulnerable transitive 2.0.0).
+- `.editorconfig`: disabled CA1716; relaxed CA1707/CA1859/xUnit1051 for tests; marked EF Migrations as generated code.
+
+**Deviations (see KNOWN_ISSUES.md)**
+- Architecture tests use reflection instead of ArchUnitNET (not published on NuGet under that id).
+- Aspire AppHost deferred and the live migration-apply test skipped locally — both require Docker (absent here; present on CI).
+- Only the reference Inventory module was created; the other 14 modules are added per their phase.
+
 ### PHASE-00 — Discovery, Research & Project Brain — 2026-07-16
 
 Planning-only session. No business functionality, no runnable application code yet.

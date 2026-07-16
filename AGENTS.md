@@ -42,12 +42,16 @@ If a newer patch exists, staying on the installed SDK is fine and expected. Veri
 
 ## 4. Build & test commands
 
-No solution exists yet (PHASE-00). From PHASE-01 onward, the commands are:
+Build and test (PHASE-01 onward):
 
 ```bash
 dotnet restore
-dotnet build -warnAsError
-dotnet test
+dotnet build -warnaserror
+# xUnit v3 runs on the Microsoft Testing Platform. Solution-level `dotnet test` mis-discovers
+# ("Zero tests ran"); run each test project directly instead (KI-002):
+dotnet run --project tests/WarehousePlatform.UnitTests
+dotnet run --project tests/WarehousePlatform.ArchitectureTests
+dotnet run --project tests/WarehousePlatform.IntegrationTests
 ```
 
 Migrations (never auto-applied on prod startup — controlled deploy step):

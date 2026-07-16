@@ -23,6 +23,10 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <Deterministic>true</Deterministic>
+    <!-- Docs are generated (they feed OpenAPI), but missing-doc-comment (CS1591) must not
+         fail the build under TreatWarningsAsErrors. Write docs where they add value, not everywhere. -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
   <!--
