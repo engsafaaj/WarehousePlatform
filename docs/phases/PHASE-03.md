@@ -1,5 +1,7 @@
 # PHASE-03 — Catalog & Warehouse Topology
 
+> **STATUS: COMPLETE (with Docker caveats) — 2026-07-16.** Build clean (0 warnings); 60 tests pass, 1 Docker-gated skip. Catalog (items/barcodes/UOM/packaging/categories/reason-codes) + warehouse topology (warehouses/zones/locations/docks) with ~30 permission-guarded endpoints, injection-safe CSV import/export, and the tracking-flag lifecycle. Migration for 11 tables verified via idempotent SQL. Deviations: star UOM model, optional topology depth (address segments on location), CSV import synchronous (async jobs + Excel deferred), some CRUD niceties deferred — see [ADR-0007](../decisions/ADR-0007-catalog-topology.md), [.agent/CURRENT_PHASE.md](../../.agent/CURRENT_PHASE.md).
+
 ## 1. Phase name
 Catalog & Warehouse Topology.
 

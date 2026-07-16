@@ -7,20 +7,18 @@ project:
   database: postgresql-18-primary; sqlserver-2025-optional
 
 status:
-  current_phase: PHASE-02
+  current_phase: PHASE-03
   current_phase_status: complete-with-docker-caveats
-  last_completed_phase: PHASE-02
+  last_completed_phase: PHASE-03
   last_updated_utc: 2026-07-16T00:00:00Z
   last_session_summary: >
-    Identity, Organizations & Security foundation. Added modules IdentityAccess,
-    Organizations, Audit (+ BuildingBlocks.Application/Web, Persistence). JWT resource-server
-    auth (issuer/audience/signature/expiry; alg=none rejected), permission-based authorization
-    with a dynamic policy provider, warehouse-scoped access, central tenant isolation via an EF
-    global query filter on OrganizationId, immutable audit trail written in-transaction,
-    security headers, per-principal rate limiting, Problem Details + correlation ids. 11 endpoints
-    (/me, permissions, audit, organizations, users, roles, service-clients, warehouse-access,
-    warehouse access-check). New EF migration for 9 tables (snake_case) verified via SQL script.
-    Build clean (0 warnings). Tests 41 passed / 1 skipped (Docker) / 0 failed.
+    Catalog & Warehouse Topology master data. Modules Catalog (Item + barcodes/UOM-conversions/
+    packaging, Category tree, UnitOfMeasure, ReasonCode) and Warehouses (Warehouse/Zone/Location/Dock).
+    Star UOM model, location addressing (optional deep topology), tracking-flag lifecycle (controlled
+    endpoint, guard placeholder for PHASE-04). ~30 permission-guarded endpoints incl. warehouse-scoped
+    topology writes; injection-safe CSV import/export. New EF migration (11 snake_case tables). Fixed a
+    Guid-key child-insert concurrency bug (ValueGeneratedNever globally). Build clean (0 warnings).
+    Tests 60 passed / 1 skipped (Docker) / 0 failed.
 
 build:
   status: succeeded
@@ -33,30 +31,31 @@ tests:
   status: passed
   runner: xunit-v3-on-microsoft-testing-platform
   command: dotnet run --project <test-project>   # solution-level `dotnet test` mis-discovers under MTP
-  total: 42
-  passed: 41
+  total: 61
+  passed: 60
   failed: 0
   skipped: 1   # DatabaseMigrationTests — Docker/Testcontainers unavailable on this machine
-  breakdown: "unit 11, architecture 6, integration 24 (+1 skipped)"
+  breakdown: "unit 19, architecture 6, integration 35 (+1 skipped)"
   last_run_utc: 2026-07-16T00:00:00Z
 
 quality:
   warnings: 0
   known_issues: 4
-  security_findings: 0   # NU1903 (Microsoft.OpenApi, SQLitePCLRaw) resolved by pinning patched versions
+  security_findings: 0
 
 work:
   completed:
     - PHASE-00 project brain, research, planning docs, ADRs, phase plans, prompts
     - PHASE-01 solution bootstrap (build+tests green; migration verified; CI defined)
-    - PHASE-02 identity/orgs/security (auth, tenant isolation, permissions, audit; tests green)
+    - PHASE-02 identity/orgs/security (auth, tenant isolation, permissions, audit)
+    - PHASE-03 catalog & warehouse topology (master data, import/export, tracking-flag lifecycle)
   in_progress: []
   blocked:
     - Live migration-apply test and Aspire AppHost run require Docker (absent locally; present in CI)
   next_actions:
-    - Begin PHASE-03 Catalog & Warehouse Topology (only on explicit instruction)
-    - Items, categories, barcodes, UOM & conversions, packaging, warehouses/zones/locations/docks, reason codes
-    - Import/export, permission-guarded CRUD, OpenAPI; tracking-flag lifecycle rule (correctable before movements)
+    - Begin PHASE-04 Inventory Ledger & Stock Balance (THE most critical phase; only on explicit instruction)
+    - Immutable movement engine, stock balance projection, lots/serials/expiry, statuses, reservation
+    - Concurrency, idempotency, reversal, reconciliation, rebuild-from-ledger; enforce tracking-flag lock
 
 decisions:
   accepted_adrs:
@@ -66,10 +65,12 @@ decisions:
     - ADR-0004-inventory-ledger
     - ADR-0005-api-versioning
     - ADR-0006-tenancy-persistence-audit
+    - ADR-0007-catalog-topology
   pending_adrs:
     - self-issuing-oidc (OpenIddict) — decide if/when self-hosted token issuance is required
     - client-sdk-generator (Kiota vs NSwag)
-  phase02_deviations:
-    - single-WarehouseDbContext-composition-in-Persistence (not context-per-module) — see ADR-0006
-    - direct-permission-grants-to-users deferred (roles only for now); service-client secret rotation endpoint deferred
-    - SQLite used for functional tests (no Docker); DateTimeOffset ordering converter applied for SQLite only
+  phase03_deviations:
+    - star-UOM-model (no arbitrary conversion graph) — see ADR-0007
+    - topology depth optional: aisle/rack/level are address segments on Location, not separate CRUD entities
+    - CSV import synchronous (async import_jobs deferred to PHASE-09); Excel export deferred (CSV only)
+    - some CRUD niceties deferred (item PATCH details/DELETE, category delete rules, warehouse PATCH)

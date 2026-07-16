@@ -5,6 +5,25 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Dates ar
 
 ## [Unreleased]
 
+### PHASE-03 — Catalog & Warehouse Topology — 2026-07-16
+
+Master data for the inventory ledger. Build clean (0 warnings); 60 tests pass, 1 Docker-gated skip.
+
+**Added**
+- Modules `Catalog` (Item with tracking flags/attributes/status owning barcodes, UOM conversions, packaging levels; Category tree; UnitOfMeasure; typed ReasonCode) and `Warehouses` (Warehouse, Zone, Location with type/address/capacity, Dock).
+- ~30 permission-guarded endpoints: uoms, categories (+cycle-checked update), items (list/get/create + barcodes + tracking-flags + uom-conversions + packaging), reason-codes, warehouses + nested zones/locations/docks (warehouse-scoped writes), CSV imports/exports for items.
+- Star UOM conversion model; optional topology depth (aisle/rack/level as location address segments); tracking-flag lifecycle via a dedicated `catalog.item.tracking.change` operation (PHASE-04 adds the "no movements" guard).
+- Injection-safe `Csv` helper (sanitizes leading `= + - @`); per-row import validation that reports bad rows without aborting.
+- 9 new permissions (catalog.*, warehouse.topology.*) wired into default roles; string-enum JSON on the API.
+- EF migration `Catalog_WarehouseTopology` (11 snake_case tables) with SKU/barcode/location uniqueness and `numeric(18,6)`/`(18,4)` precision.
+- ADR-0007 (star UOM model, optional topology depth, tracking-flag lifecycle).
+
+**Fixed**
+- Guid-key child entities added via a navigation were misclassified as updates (concurrency 500). All Guid `Id` keys are now `ValueGeneratedNever` (generated in the domain). `GET /items` `page`/`pageSize` made optional.
+
+**Deviations (see ADR-0007 / STATE.yaml)**
+- Star UOM model (no arbitrary conversion graph); topology depth optional; CSV import synchronous (async jobs + Excel deferred); some CRUD niceties deferred (item PATCH/DELETE, category delete rules, warehouse PATCH).
+
 ### PHASE-02 — Identity, Organizations & Security Foundation — 2026-07-16
 
 Secured, multi-tenant platform. Build clean (0 warnings); 41 tests pass, 1 Docker-gated skip.

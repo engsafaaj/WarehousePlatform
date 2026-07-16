@@ -4,8 +4,10 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using WarehousePlatform.BuildingBlocks.Application;
 using WarehousePlatform.BuildingBlocks.Domain;
 using WarehousePlatform.Modules.Audit.Domain;
+using WarehousePlatform.Modules.Catalog.Domain;
 using WarehousePlatform.Modules.IdentityAccess.Domain;
 using WarehousePlatform.Modules.Organizations.Domain;
+using WarehousePlatform.Modules.Warehouses.Domain;
 
 namespace WarehousePlatform.Persistence;
 
@@ -30,6 +32,19 @@ public sealed class WarehouseDbContext(
     public DbSet<ServiceClient> ServiceClients => Set<ServiceClient>();
     public DbSet<AuditLogEntry> AuditLog => Set<AuditLogEntry>();
 
+    // Catalog (PHASE-03)
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<UnitOfMeasure> UnitsOfMeasure => Set<UnitOfMeasure>();
+    public DbSet<Item> Items => Set<Item>();
+    public DbSet<ItemBarcode> ItemBarcodes => Set<ItemBarcode>();
+    public DbSet<ReasonCode> ReasonCodes => Set<ReasonCode>();
+
+    // Warehouse topology (PHASE-03)
+    public DbSet<Warehouse> Warehouses => Set<Warehouse>();
+    public DbSet<Zone> Zones => Set<Zone>();
+    public DbSet<Location> Locations => Set<Location>();
+    public DbSet<Dock> Docks => Set<Dock>();
+
     // Referenced by the global query filter; evaluated by EF per query, not baked into the model.
     private bool TenantFilterBypassed => tenant.IsUnscoped;
     private Guid CurrentTenantId => tenant.OrganizationId ?? Guid.Empty;
@@ -45,6 +60,14 @@ public sealed class WarehouseDbContext(
             foreach (var property in entityType.GetProperties())
             {
                 property.SetColumnName(ToSnakeCase(property.Name));
+            }
+
+            // Guid keys are generated in the domain factories, never by the store. Telling EF this
+            // keeps new child entities (added via a navigation) classified as inserts, not updates.
+            var idProperty = entityType.FindProperty("Id");
+            if (idProperty is not null && idProperty.ClrType == typeof(Guid))
+            {
+                idProperty.ValueGenerated = Microsoft.EntityFrameworkCore.Metadata.ValueGenerated.Never;
             }
         }
 

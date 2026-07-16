@@ -1,24 +1,24 @@
 # Next Actions
 
-Immediate, ordered next steps. This is **PHASE-03** — do not start without an explicit instruction.
+Immediate, ordered next steps. This is **PHASE-04** — the most critical phase. Do not start without an explicit instruction, and do not shortcut it.
 
-## Carry-over (small, do opportunistically)
-- **Aspire AppHost** (Docker env): orchestrate Postgres + Keycloak + API + otel dashboard; verify the Docker-gated `DatabaseMigrationTests` actually runs on CI.
-- **Deferred from PHASE-02**: direct per-user permission grants (roles-only today), service-client secret **rotation** endpoint, user PATCH (activate/deactivate) endpoint, organization GET-by-id/PATCH endpoints. Add when needed or in a hardening pass.
-- **Keycloak dev realm**: document/scaffold a realm + client + test users so `/me` can be exercised end-to-end against a real IdP (token-claim mapping: `org_id`, `permission`, `platform_admin`, `warehouse_access`).
+## Carry-over (small)
+- Aspire AppHost (Docker env) + verify the Docker-gated `DatabaseMigrationTests` runs on CI.
+- Deferred CRUD niceties: item PATCH (details) / DELETE, category delete rules, warehouse PATCH, org GET/PATCH, user PATCH, service-client rotation.
+- Import as background jobs (`import_jobs`) + Excel export — deferred to PHASE-09/hardening.
 
-## PHASE-03 — Catalog & Warehouse Topology
-1. **Catalog module**: Item/SKU, categories, multiple barcodes, UOM + conversions (prevent circular/illogical), packaging levels. Tracking flags (serial/lot/expiry) — **correctable only before movements exist**, controlled migration after.
-2. **Warehouses module**: Site → Warehouse → Zone → Aisle → Rack → Level → Bin/Location, docks, staging/quarantine/damaged areas; location attributes (type, capacity, allowed items, pick/putaway flags, barcode).
-3. **Reason codes** catalog.
-4. All entities `ITenantOwned` (inherit tenant isolation automatically); permission-guarded CRUD (add `catalog.*`, `warehouse.*` permissions to `Permissions`).
-5. Initial import/export (CSV) for items and locations.
-6. OpenAPI documented; tests with the code (incl. tenant-isolation on the new entities via the existing convention test).
+## PHASE-04 — Inventory Ledger & Stock Balance (THE critical phase)
+1. **Inventory module**: immutable, append-only `InventoryLedgerEntry` (movement type, reference, item, from/to location, qty + uom + base qty, lot/serial, status before/after, user, UTC time, reason, correlation id, **idempotency key**, org/warehouse, cost impact, reversal link).
+2. **Movement engine**: the single API for every stock change (receipt/issue/move/reserve/unreserve/block/unblock/quarantine/release/adjust/reversal), producing balanced ledger entries.
+3. **Stock Balance projection**: Available / Reserved / Blocked / Quarantined per (item × location × lot × serial × status × org × warehouse); **rebuildable from the ledger**; a **reconciliation** that reports drift.
+4. **Concurrency** (optimistic + row version), **idempotency** (same key ⇒ same result, no double-post), **reversal** (compensating immutable entries), **negative-stock blocked** by default.
+5. Lots / serials (unique within scope) / expiration / inventory statuses.
+6. **Enforce the tracking-flag lock**: once an item has movements, tracking flags change only via the controlled operation with the "no movements" guard now hard-wired.
+7. **Mandatory tests** (the stricter gate): double idempotent receipt; two workers reserve last unit; two workers confirm same serial; FEFO across two lots; negative stock blocked; reverse a posted document; rebuild balance from ledger; reconcile ledger vs balance; lots; serials; org/warehouse isolation.
 
-## Pending decisions
-- Client SDK generator: Kiota vs NSwag (ADR before PHASE-11).
-- Self-hosted OIDC issuance via OpenIddict — only if required.
+## Special PHASE-04 Quality Gate (in addition to the general gate)
+Concurrency, idempotency, reversal, negative-stock, balance-rebuild, ledger↔balance reconciliation, lots, serials, and org/warehouse isolation tests must all pass. See [docs/QUALITY_GATES.md](../docs/QUALITY_GATES.md) and [docs/phases/PHASE-04.md](../docs/phases/PHASE-04.md).
 
 ## Reminders
-- One phase per session. Tests with code. Quality Gate before advancing.
-- New tenant entity? Implement `ITenantOwned` (the convention test enforces it). Run tests with `dotnet run --project <test-project>`. Update all memory files + CHANGELOG at session end.
+- One phase per session. Tests with code. New tenant entity ⇒ `ITenantOwned`. Guid keys are `ValueGeneratedNever`.
+- Run tests with `dotnet run --project <test-project>`. Update all memory files + CHANGELOG at session end.

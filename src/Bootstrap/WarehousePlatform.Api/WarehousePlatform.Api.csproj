@@ -17,6 +17,8 @@
     <ProjectReference Include="..\..\Modules\Organizations\WarehousePlatform.Modules.Organizations.Domain\WarehousePlatform.Modules.Organizations.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Audit\WarehousePlatform.Modules.Audit.Domain\WarehousePlatform.Modules.Audit.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Inventory\WarehousePlatform.Modules.Inventory.Contracts\WarehousePlatform.Modules.Inventory.Contracts.csproj" />
+    <ProjectReference Include="..\..\Modules\Catalog\WarehousePlatform.Modules.Catalog.Domain\WarehousePlatform.Modules.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Warehouses\WarehousePlatform.Modules.Warehouses.Domain\WarehousePlatform.Modules.Warehouses.Domain.csproj" />
   </ItemGroup>
 
 </Project>

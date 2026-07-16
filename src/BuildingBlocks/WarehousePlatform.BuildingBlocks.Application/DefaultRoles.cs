@@ -20,15 +20,19 @@ public static class DefaultRoles
             [
                 Permissions.OrganizationsRead, Permissions.UsersRead, Permissions.RolesRead,
                 Permissions.WarehouseAccessWrite, Permissions.AuditRead,
+                Permissions.CatalogRead, Permissions.CatalogWrite, Permissions.CatalogUomWrite,
+                Permissions.CatalogReasonCodeWrite, Permissions.CatalogImport, Permissions.CatalogExport,
+                Permissions.WarehouseTopologyRead, Permissions.WarehouseTopologyWrite,
             ],
             [Operator] =
             [
                 Permissions.OrganizationsRead, Permissions.UsersRead,
+                Permissions.CatalogRead, Permissions.WarehouseTopologyRead,
             ],
             [Viewer] =
             [
                 Permissions.OrganizationsRead, Permissions.UsersRead, Permissions.RolesRead,
-                Permissions.AuditRead,
+                Permissions.AuditRead, Permissions.CatalogRead, Permissions.WarehouseTopologyRead,
             ],
         };
 }

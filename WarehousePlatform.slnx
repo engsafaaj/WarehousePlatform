@@ -14,6 +14,9 @@
   <Folder Name="/src/Modules/Audit/">
     <Project Path="src/Modules/Audit/WarehousePlatform.Modules.Audit.Domain/WarehousePlatform.Modules.Audit.Domain.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Catalog/">
+    <Project Path="src/Modules/Catalog/WarehousePlatform.Modules.Catalog.Domain/WarehousePlatform.Modules.Catalog.Domain.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/IdentityAccess/">
     <Project Path="src/Modules/IdentityAccess/WarehousePlatform.Modules.IdentityAccess.Domain/WarehousePlatform.Modules.IdentityAccess.Domain.csproj" />
   </Folder>
@@ -23,6 +26,9 @@
   </Folder>
   <Folder Name="/src/Modules/Organizations/">
     <Project Path="src/Modules/Organizations/WarehousePlatform.Modules.Organizations.Domain/WarehousePlatform.Modules.Organizations.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Warehouses/">
+    <Project Path="src/Modules/Warehouses/WarehousePlatform.Modules.Warehouses.Domain/WarehousePlatform.Modules.Warehouses.Domain.csproj" />
   </Folder>
   <Folder Name="/src/Persistence/">
     <Project Path="src/Persistence/WarehousePlatform.Persistence/WarehousePlatform.Persistence.csproj" />

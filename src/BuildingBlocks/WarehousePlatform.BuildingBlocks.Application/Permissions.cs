@@ -18,6 +18,17 @@ public static class Permissions
     public const string WarehouseAccessWrite = "warehouse_access.write";
     public const string AuditRead = "audit.read";
 
+    // Catalog & warehouse topology (PHASE-03).
+    public const string CatalogRead = "catalog.read";
+    public const string CatalogWrite = "catalog.write";
+    public const string CatalogUomWrite = "catalog.uom.write";
+    public const string CatalogReasonCodeWrite = "catalog.reasoncode.write";
+    public const string CatalogItemTrackingChange = "catalog.item.tracking.change";
+    public const string CatalogImport = "catalog.import";
+    public const string CatalogExport = "catalog.export";
+    public const string WarehouseTopologyRead = "warehouse.topology.read";
+    public const string WarehouseTopologyWrite = "warehouse.topology.write";
+
     public static IReadOnlyList<string> All { get; } =
     [
         OrganizationsRead, OrganizationsWrite,
@@ -26,5 +37,8 @@ public static class Permissions
         ServiceClientsRead, ServiceClientsWrite,
         WarehouseAccessWrite,
         AuditRead,
+        CatalogRead, CatalogWrite, CatalogUomWrite, CatalogReasonCodeWrite,
+        CatalogItemTrackingChange, CatalogImport, CatalogExport,
+        WarehouseTopologyRead, WarehouseTopologyWrite,
     ];
 }

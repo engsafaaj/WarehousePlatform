@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\WarehousePlatform.BuildingBlocks.Domain\WarehousePlatform.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\WarehousePlatform.BuildingBlocks.Infrastructure\WarehousePlatform.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\WarehousePlatform.BuildingBlocks.Application\WarehousePlatform.BuildingBlocks.Application.csproj" />
   </ItemGroup>
 
   <ItemGroup>

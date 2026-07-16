@@ -19,6 +19,8 @@ builder.Services.AddProblemDetails(options =>
         context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
     });
 builder.Services.AddOpenApi();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddSingleton<IClock, UtcClock>();
 
 // Persistence — PostgreSQL is the primary provider (ADR-0002).
@@ -47,6 +49,9 @@ app.MapGet("/api/v1/ping", (IClock clock) => Results.Ok(new PingResponse("ok", c
 app.MapMeEndpoints();
 app.MapOrganizationEndpoints();
 app.MapIdentityEndpoints();
+app.MapCatalogEndpoints();
+app.MapWarehouseTopologyEndpoints();
+app.MapImportExportEndpoints();
 
 // Dev convenience only: best-effort migrate + seed when a database is actually reachable.
 // Production applies migrations and seeds as controlled deploy steps (see AGENTS.md / DevOps docs).

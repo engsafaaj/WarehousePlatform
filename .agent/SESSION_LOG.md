@@ -4,6 +4,32 @@ Append one entry per session. Newest first. Record exact commands and their resu
 
 ---
 
+## Session 004 — 2026-07-16 — PHASE-03 Catalog & Warehouse Topology
+
+**Goal:** Model the master data the inventory ledger depends on.
+
+**Produced**
+- Modules Catalog.Domain (Item + ItemBarcode/ItemUomConversion/ItemPackagingLevel, Category, UnitOfMeasure, ReasonCode, enums) and Warehouses.Domain (Warehouse, Zone, Location, Dock, enums).
+- 9 new permissions + default-role grants; CSV helper (`Csv`, injection-safe) in BuildingBlocks.Application.
+- Persistence configs for 11 tables + migration `Catalog_WarehouseTopology`; global `ValueGeneratedNever` for Guid keys.
+- ~30 endpoints across CatalogEndpoints, WarehouseTopologyEndpoints (warehouse-scoped writes), ImportExportEndpoints. String-enum JSON converter.
+- Tests: CSV unit tests + CatalogTopologyTests (uniqueness, UOM validation, tracking-flag, category cycle, import/export, isolation, authz).
+- ADR-0007 (star UOM model, optional topology depth, tracking-flag lifecycle).
+
+**Commands run + results**
+- `dotnet build -warnaserror` → **succeeded, 0 warnings, 0 errors**.
+- `dotnet ef migrations add Catalog_WarehouseTopology_20260716` → succeeded; `migrations script --idempotent` → 11 snake_case tables verified.
+- Ran all 3 test projects via MTP → **60 passed, 1 skipped (Docker), 0 failed** (unit 19, arch 6, integration 35 + 1 skip).
+
+**Notable fix**
+- Guid-key child entities (ItemBarcode) added via a navigation were misclassified as Modified → concurrency 500. Root-caused to EF assuming Guid keys are store-generated; fixed by setting `ValueGeneratedNever` on all Guid `Id` keys. Also made `GET /items` page/pageSize optional.
+
+**Quality Gate:** PASSED except the Docker-gated live-migration test (skipped locally; runs on CI).
+
+**Next:** PHASE-04 Inventory Ledger & Stock Balance (the critical phase; only on explicit instruction).
+
+---
+
 ## Session 003 — 2026-07-16 — PHASE-02 Identity, Organizations & Security
 
 **Goal:** Turn the skeleton into a secured, multi-tenant platform.
