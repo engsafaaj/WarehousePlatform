@@ -1,15 +1,22 @@
 # Handoff
 
-**From:** Session 004 (PHASE-03, 2026-07-16) → **To:** next agent/developer
+**From:** Session 005 (PHASE-04, 2026-07-16) → **To:** next agent/developer
 
 ## State in one line
-The master data for the ledger exists: items (with tracking flags, barcodes, UOM conversions, packaging), categories, UOMs, reason codes, and the warehouse topology (warehouses/zones/locations/docks) — all permission- and tenant-guarded, with CSV import/export. Next is **PHASE-04 (Inventory Ledger — the critical phase)**.
+The immutable inventory ledger and rebuildable stock-balance projection are live and enforced by code and DB constraints. All stock changes flow through `MovementEngine`. Next is **PHASE-05 (Inbound & Putaway)**.
 
-## What you are inheriting (on top of PHASE-02)
-- Modules `Catalog` and `Warehouses` (domain only; configs/endpoints live in Persistence/Api as before).
-- ~30 endpoints; new EF migration `Catalog_WarehouseTopology` (11 snake_case tables); 9 new permissions.
-- Star UOM model; optional topology depth (aisle/rack/level as location address segments); tracking-flag lifecycle via `POST /items/{id}/tracking-flags` (permission `catalog.item.tracking.change`).
-- Injection-safe `Csv` helper; string-enum JSON on the API.
+## What you are inheriting (on top of PHASE-03)
+- `Inventory.Domain`: `InventoryTransaction` (immutable), `StockBalance` (buckets + invariant), `Lot`, `SerialUnit`, `Reservation`, `IdempotencyRecord`.
+- `WarehousePlatform.Persistence.Inventory.MovementEngine` — the single posting path (receipt/issue/move/reserve/release/confirm/block/unblock/quarantine/adjust/reverse) with idempotency, optimistic concurrency (409 on conflict), negative-stock forbidden, lots/serials/FEFO.
+- `InventoryReconciliation` — reconcile drift + rebuild the projection from the ledger.
+- Endpoints under `/api/v1/inventory/*` (Idempotency-Key header, warehouse-scoped, permission-guarded).
+- Migration `Inventory_Ledger` (6 tables, StockKey unique index, non-negative check constraint, PostgreSQL append-only trigger). ADR-0008.
+
+## The rules that matter for PHASE-05+
+- **Never write `stock_balances` directly and never post inventory rows by hand.** Call `MovementEngine`. It keeps the ledger append-only, maintains the projection, and enforces idempotency + concurrency.
+- The ledger is append-only (code rule + DB trigger). Correct stock only by appending reversal movements.
+- Every posting takes an `Idempotency-Key`; concurrent conflicts return 409 (retry is the caller's job for now).
+- Enforce the **tracking-flag lock**: an item with any transaction must reject tracking-flag changes except via the controlled path — wire the real "has movements?" check in PHASE-05 (the placeholder is in `Item.SetTrackingFlags` / the tracking-flags endpoint).
 
 ## How to build & test
 ```bash
@@ -20,17 +27,10 @@ dotnet run --project tests/WarehousePlatform.IntegrationTests
 ```
 Solution-level `dotnet test` mis-discovers under MTP — run projects individually (KI-002).
 
-## Critical things for PHASE-04
-- **This is the most important phase; do not shortcut it.** It has a stricter Quality Gate (concurrency, idempotency, reversal, negative-stock, balance-rebuild, ledger↔balance reconciliation, lots, serials, org/warehouse isolation — all must pass).
-- The ledger is **immutable, append-only**; the Stock Balance is a **rebuildable projection**. Never a bare quantity field.
-- **Enforce the tracking-flag lock now**: `SetTrackingFlags` currently applies directly; PHASE-04 must add the "item has movements ⇒ block/only-controlled" guard (the domain method and endpoint are already in place, permission-gated).
-- New tenant entities must implement `ITenantOwned`. Guid keys are `ValueGeneratedNever` (set globally in `WarehouseDbContext`).
-- Use `numeric(18,4)` for quantity and `numeric(18,6)` for cost/conversions (precision already established for catalog).
-
 ## Caveats / not done
-- Docker unavailable locally: live-migration test skips (runs on CI); Aspire AppHost not set up.
-- Functional tests use SQLite in-memory. Deferred: item PATCH/DELETE, category delete rules, warehouse PATCH, async import jobs, Excel export. See NEXT_ACTIONS.
+- Docker unavailable locally: **3 tests skip** (live migration-apply, real-parallel reservation, DB-trigger immutability) — they run on CI. The deterministic two-context concurrency test covers the token locally.
+- Adjust is increase-only for now; ETag/If-Match on balance reads and a negative-stock policy toggle are deferred; posting/rebuild performance not yet benchmarked. See NEXT_ACTIONS.
 
 ## Your first move
 1. Run the session-start sequence in [AGENTS.md](../AGENTS.md) §2; confirm build + tests green.
-2. If instructed, execute **PHASE-04** only. Plan: [docs/phases/PHASE-04.md](../docs/phases/PHASE-04.md).
+2. If instructed, execute **PHASE-05** only. Plan: [docs/phases/PHASE-05.md](../docs/phases/PHASE-05.md). Inbound/putaway documents must post through `MovementEngine`.

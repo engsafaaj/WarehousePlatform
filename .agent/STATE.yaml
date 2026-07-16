@@ -7,18 +7,20 @@ project:
   database: postgresql-18-primary; sqlserver-2025-optional
 
 status:
-  current_phase: PHASE-03
+  current_phase: PHASE-04
   current_phase_status: complete-with-docker-caveats
-  last_completed_phase: PHASE-03
+  last_completed_phase: PHASE-04
   last_updated_utc: 2026-07-16T00:00:00Z
   last_session_summary: >
-    Catalog & Warehouse Topology master data. Modules Catalog (Item + barcodes/UOM-conversions/
-    packaging, Category tree, UnitOfMeasure, ReasonCode) and Warehouses (Warehouse/Zone/Location/Dock).
-    Star UOM model, location addressing (optional deep topology), tracking-flag lifecycle (controlled
-    endpoint, guard placeholder for PHASE-04). ~30 permission-guarded endpoints incl. warehouse-scoped
-    topology writes; injection-safe CSV import/export. New EF migration (11 snake_case tables). Fixed a
-    Guid-key child-insert concurrency bug (ValueGeneratedNever globally). Build clean (0 warnings).
-    Tests 60 passed / 1 skipped (Docker) / 0 failed.
+    Inventory Ledger & Stock Balance (the critical phase). Immutable append-only inventory_transactions
+    (code-level + Postgres trigger) and a rebuildable stock_balances projection with the invariant
+    on_hand = available + reserved + blocked + quarantined and non-negative check constraints. MovementEngine
+    (receipt/issue/move/reserve/release/confirm/block/unblock/quarantine/release/adjust/reverse) with
+    idempotency keys, optimistic concurrency (row version), negative-stock forbidden, lots, serials,
+    FEFO selection, reservations. Reconciliation + full rebuild from ledger. 11 mandatory ledger tests +
+    endpoint scope/permission tests all green on SQLite; real-parallel concurrency + DB-trigger immutability
+    covered by Docker-gated tests (skip locally, run on CI). Build clean (0 warnings). Tests 74 passed /
+    3 skipped (Docker) / 0 failed.
 
 build:
   status: succeeded
@@ -31,11 +33,11 @@ tests:
   status: passed
   runner: xunit-v3-on-microsoft-testing-platform
   command: dotnet run --project <test-project>   # solution-level `dotnet test` mis-discovers under MTP
-  total: 61
-  passed: 60
+  total: 77
+  passed: 74
   failed: 0
-  skipped: 1   # DatabaseMigrationTests — Docker/Testcontainers unavailable on this machine
-  breakdown: "unit 19, architecture 6, integration 35 (+1 skipped)"
+  skipped: 3   # Docker-gated: migration-apply, real-parallel reservation, DB-trigger immutability
+  breakdown: "unit 19, architecture 6, integration 49 (+3 skipped)"
   last_run_utc: 2026-07-16T00:00:00Z
 
 quality:
@@ -46,16 +48,17 @@ quality:
 work:
   completed:
     - PHASE-00 project brain, research, planning docs, ADRs, phase plans, prompts
-    - PHASE-01 solution bootstrap (build+tests green; migration verified; CI defined)
-    - PHASE-02 identity/orgs/security (auth, tenant isolation, permissions, audit)
-    - PHASE-03 catalog & warehouse topology (master data, import/export, tracking-flag lifecycle)
+    - PHASE-01 solution bootstrap
+    - PHASE-02 identity/orgs/security
+    - PHASE-03 catalog & warehouse topology
+    - PHASE-04 inventory ledger & stock balance (movement engine, idempotency, concurrency, reversal, reconcile/rebuild)
   in_progress: []
   blocked:
-    - Live migration-apply test and Aspire AppHost run require Docker (absent locally; present in CI)
+    - Real-parallel concurrency, DB-trigger immutability, and live migration-apply need Docker (absent locally; present in CI)
   next_actions:
-    - Begin PHASE-04 Inventory Ledger & Stock Balance (THE most critical phase; only on explicit instruction)
-    - Immutable movement engine, stock balance projection, lots/serials/expiry, statuses, reservation
-    - Concurrency, idempotency, reversal, reconciliation, rebuild-from-ledger; enforce tracking-flag lock
+    - Begin PHASE-05 Inbound & Putaway (only on explicit instruction)
+    - Expected receipts, receiving (full/partial), tolerances, blind receiving, lot/serial capture, quality routing
+    - Putaway tasks + location suggestions, labels, posting & reversal (posts to the PHASE-04 movement engine)
 
 decisions:
   accepted_adrs:
@@ -66,11 +69,13 @@ decisions:
     - ADR-0005-api-versioning
     - ADR-0006-tenancy-persistence-audit
     - ADR-0007-catalog-topology
+    - ADR-0008-inventory-ledger-implementation
   pending_adrs:
     - self-issuing-oidc (OpenIddict) — decide if/when self-hosted token issuance is required
     - client-sdk-generator (Kiota vs NSwag)
-  phase03_deviations:
-    - star-UOM-model (no arbitrary conversion graph) — see ADR-0007
-    - topology depth optional: aisle/rack/level are address segments on Location, not separate CRUD entities
-    - CSV import synchronous (async import_jobs deferred to PHASE-09); Excel export deferred (CSV only)
-    - some CRUD niceties deferred (item PATCH details/DELETE, category delete rules, warehouse PATCH)
+  phase04_deviations:
+    - StockKey excludes status; buckets are the status decomposition (ADR-0008)
+    - engine surfaces concurrency conflict as 409 (bounded client/gateway retry is the upgrade path)
+    - movement engine + reconcile/rebuild live in Persistence (composition/infra layer), not a separate module project
+    - Adjust movement is increase-only (decreases via Issue/reversal); negative-stock policy toggle is future
+    - real-parallel concurrency + DB-trigger immutability tests are Docker-gated (skip locally, run on CI)

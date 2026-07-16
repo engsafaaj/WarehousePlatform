@@ -29,6 +29,15 @@ public static class Permissions
     public const string WarehouseTopologyRead = "warehouse.topology.read";
     public const string WarehouseTopologyWrite = "warehouse.topology.write";
 
+    // Inventory ledger (PHASE-04).
+    public const string InventoryMovementPost = "inventory.movement.post";
+    public const string InventoryReservationManage = "inventory.reservation.manage";
+    public const string InventoryReversalPost = "inventory.reversal.post";
+    public const string InventoryBalanceRead = "inventory.balance.read";
+    public const string InventoryLedgerRead = "inventory.ledger.read";
+    public const string InventoryReconcile = "inventory.reconcile";
+    public const string InventoryRebuild = "inventory.rebuild";
+
     public static IReadOnlyList<string> All { get; } =
     [
         OrganizationsRead, OrganizationsWrite,
@@ -40,5 +49,7 @@ public static class Permissions
         CatalogRead, CatalogWrite, CatalogUomWrite, CatalogReasonCodeWrite,
         CatalogItemTrackingChange, CatalogImport, CatalogExport,
         WarehouseTopologyRead, WarehouseTopologyWrite,
+        InventoryMovementPost, InventoryReservationManage, InventoryReversalPost,
+        InventoryBalanceRead, InventoryLedgerRead, InventoryReconcile, InventoryRebuild,
     ];
 }

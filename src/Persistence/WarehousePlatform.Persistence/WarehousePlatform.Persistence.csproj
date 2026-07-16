@@ -9,6 +9,7 @@
     <ProjectReference Include="..\..\Modules\Audit\WarehousePlatform.Modules.Audit.Domain\WarehousePlatform.Modules.Audit.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Catalog\WarehousePlatform.Modules.Catalog.Domain\WarehousePlatform.Modules.Catalog.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Warehouses\WarehousePlatform.Modules.Warehouses.Domain\WarehousePlatform.Modules.Warehouses.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Inventory\WarehousePlatform.Modules.Inventory.Domain\WarehousePlatform.Modules.Inventory.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />

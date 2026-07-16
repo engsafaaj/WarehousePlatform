@@ -53,6 +53,7 @@ dotnet_diagnostic.CA1848.severity = none
 [tests/**/*.cs]
 dotnet_diagnostic.CA1707.severity = none    # underscore_test_names are idiomatic and readable
 dotnet_diagnostic.CA1859.severity = none    # interface-typed locals are intentional in tests
+dotnet_diagnostic.CA1822.severity = none    # test helper methods need not be static
 dotnet_diagnostic.xUnit1051.severity = none # cancellation-token plumbing is noise in bootstrap tests
 
 # --- EF Core generated migrations: not subject to our style/quality rules ---

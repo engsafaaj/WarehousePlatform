@@ -23,16 +23,22 @@ public static class DefaultRoles
                 Permissions.CatalogRead, Permissions.CatalogWrite, Permissions.CatalogUomWrite,
                 Permissions.CatalogReasonCodeWrite, Permissions.CatalogImport, Permissions.CatalogExport,
                 Permissions.WarehouseTopologyRead, Permissions.WarehouseTopologyWrite,
+                Permissions.InventoryMovementPost, Permissions.InventoryReservationManage,
+                Permissions.InventoryReversalPost, Permissions.InventoryBalanceRead,
+                Permissions.InventoryLedgerRead, Permissions.InventoryReconcile,
             ],
             [Operator] =
             [
                 Permissions.OrganizationsRead, Permissions.UsersRead,
                 Permissions.CatalogRead, Permissions.WarehouseTopologyRead,
+                Permissions.InventoryMovementPost, Permissions.InventoryReservationManage,
+                Permissions.InventoryBalanceRead, Permissions.InventoryLedgerRead,
             ],
             [Viewer] =
             [
                 Permissions.OrganizationsRead, Permissions.UsersRead, Permissions.RolesRead,
                 Permissions.AuditRead, Permissions.CatalogRead, Permissions.WarehouseTopologyRead,
+                Permissions.InventoryBalanceRead, Permissions.InventoryLedgerRead,
             ],
         };
 }

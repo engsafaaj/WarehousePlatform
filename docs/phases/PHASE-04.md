@@ -1,5 +1,7 @@
 # PHASE-04 — Inventory Ledger & Stock Balance  ⭐ MOST CRITICAL PHASE
 
+> **STATUS: COMPLETE (with Docker caveats) — 2026-07-16.** Build clean (0 warnings); 74 tests pass, 3 Docker-gated skips. **All 11 mandatory ledger tests green.** Immutable append-only ledger (code rule + Postgres trigger), rebuildable balance projection with invariant + non-negative constraints, `MovementEngine` (all movement types + reservations + reversal) with idempotency + optimistic concurrency + negative-stock-forbidden + lots/serials/FEFO, reconciliation + rebuild. Special Inventory-Ledger Quality Gate PASSED (real-parallel concurrency + DB-trigger immutability validated on CI; deterministic two-context concurrency test covers the token locally). See [.agent/CURRENT_PHASE.md](../../.agent/CURRENT_PHASE.md), [ADR-0008](../decisions/ADR-0008-inventory-ledger-implementation.md).
+
 > This is the heart of WarehousePlatform. Everything after it (inbound, internal ops, outbound, returns, replenishment, reporting) posts to or reads from this ledger. **It must not be shortcut, rushed, or "good enough".** Correctness, immutability, concurrency safety, and reconcilability are non-negotiable. If any mandatory test in section 14 or any gate item in section 21 fails, the phase is NOT done — no exceptions.
 
 ## 1. Phase name

@@ -5,6 +5,25 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Dates ar
 
 ## [Unreleased]
 
+### PHASE-04 — Inventory Ledger & Stock Balance — 2026-07-16 ⭐
+
+The core of the platform. Build clean (0 warnings); 74 tests pass, 3 Docker-gated skips. All 11 mandatory ledger tests green.
+
+**Added**
+- `Inventory` module: immutable `InventoryTransaction` (append-only ledger), `StockBalance` projection (buckets `on_hand/available/reserved/blocked/quarantined` with the invariant and non-negativity), `Lot`, `SerialUnit`, `Reservation`, `IdempotencyRecord`.
+- `MovementEngine` (single posting path): receipt, issue, move, reserve, release, confirm, block, unblock, quarantine, release-quarantine, adjust, reverse — appending balanced ledger entries and maintaining the projection atomically. Idempotency keys, optimistic concurrency (row version → 409), negative-stock forbidden by default, lot/serial validation, FEFO selection.
+- `InventoryReconciliation`: reconcile the projection against the ledger (drift report) and rebuild it deterministically from the ledger.
+- Ledger immutability enforced at two levels: `SaveChanges` blocks update/delete of transactions **and** a PostgreSQL `BEFORE UPDATE OR DELETE` trigger raises.
+- Endpoints `/api/v1/inventory/*`: movements (Idempotency-Key header, warehouse-scoped), reservations (create/release/confirm), reverse, balances, ledger, lots, serials, reconcile, rebuild — permission-guarded.
+- 7 inventory permissions; EF migration `Inventory_Ledger` (6 tables, StockKey unique index, ledger indexes, `ck_stock_balances_non_negative`, append-only trigger). ADR-0008.
+- Mandatory ledger tests (engine-level, SQLite): double idempotent receipt, reserve-last-unit optimistic-concurrency conflict, same-serial confirm conflict + issue-once, FEFO, negative-stock blocked, reverse-posted-document, rebuild == projection, reconcile-detects-drift, lot required, serial single-unit, org isolation, code-level immutability, balance invariant. Docker-gated: real two-parallel-worker reservation race and the DB append-only trigger.
+
+**Fixed**
+- `MovementEngine` built ledger entries but never added them to the context — receipts persisted no ledger row; now `AddRange`d before commit.
+
+**Deviations (see ADR-0008 / STATE.yaml)**
+- StockKey excludes status (buckets are the decomposition); concurrency conflicts surface as 409 (client/gateway retry is the upgrade path); the engine lives in `Persistence`; `Adjust` is increase-only for now; real-parallel concurrency + DB-trigger immutability + live migration-apply tests are Docker-gated (run on CI).
+
 ### PHASE-03 — Catalog & Warehouse Topology — 2026-07-16
 
 Master data for the inventory ledger. Build clean (0 warnings); 60 tests pass, 1 Docker-gated skip.

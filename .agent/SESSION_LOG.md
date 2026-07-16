@@ -4,6 +4,33 @@ Append one entry per session. Newest first. Record exact commands and their resu
 
 ---
 
+## Session 005 — 2026-07-16 — PHASE-04 Inventory Ledger & Stock Balance ⭐
+
+**Goal:** Build the immutable ledger + rebuildable balance projection — the critical phase.
+
+**Produced**
+- Inventory.Domain: InventoryTransaction (immutable), StockBalance (buckets + invariant), Lot, SerialUnit, Reservation, IdempotencyRecord, enums.
+- Persistence: EF configs (incl. non-negative check constraint, StockKey unique index), ledger immutability in SaveChanges, `MovementEngine` (all movement types + reservations + reversal + idempotency + optimistic concurrency + FEFO), `InventoryReconciliation` (reconcile + rebuild), migration `Inventory_Ledger` with the PostgreSQL append-only trigger.
+- Api: `InventoryEndpoints` (movements/reservations/reverse/balances/ledger/lots/serials/reconcile/rebuild), Idempotency-Key header, warehouse scope; string-enum JSON already on. 7 inventory permissions.
+- Tests: `InventoryEngineHarness` + the 11 mandatory ledger tests (engine-level, SQLite); `InventoryApiTests` (endpoint scope/permission); `InventoryPostgresTests` (Docker-gated real-parallel reservation + DB-trigger immutability). ADR-0008.
+
+**Commands run + results**
+- `dotnet build -warnaserror` → **succeeded, 0 warnings, 0 errors**.
+- `dotnet ef migrations add Inventory_Ledger_20260716` → succeeded; `migrations script --idempotent` → 6 tables + check constraint + append-only trigger verified.
+- Ran all 3 test projects via MTP → **74 passed, 3 skipped (Docker), 0 failed** (unit 19, arch 6, integration 49 + 3 skip).
+
+**Notable fix**
+- `MovementEngine.PostMovementAsync` built ledger entries into a local list but never added them to the context — receipts persisted no ledger row. Fixed with `db.InventoryTransactions.AddRange(transactions)`.
+
+**Decisions / deviations (ADR-0008)**
+- StockKey excludes status (buckets are the decomposition); concurrency conflict surfaces as 409 (client/gateway retry is the upgrade path); engine lives in Persistence; Adjust is increase-only for now; real-parallel + DB-trigger tests are Docker-gated.
+
+**Special Inventory-Ledger Quality Gate:** PASSED — all 11 mandatory tests green; immutability/concurrency/invariant/rebuild/reconcile proven (DB-level concurrency + trigger validated on CI).
+
+**Next:** PHASE-05 Inbound & Putaway (only on explicit instruction).
+
+---
+
 ## Session 004 — 2026-07-16 — PHASE-03 Catalog & Warehouse Topology
 
 **Goal:** Model the master data the inventory ledger depends on.

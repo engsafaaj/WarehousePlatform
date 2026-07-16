@@ -6,6 +6,7 @@ using WarehousePlatform.BuildingBlocks.Domain;
 using WarehousePlatform.Modules.Audit.Domain;
 using WarehousePlatform.Modules.Catalog.Domain;
 using WarehousePlatform.Modules.IdentityAccess.Domain;
+using WarehousePlatform.Modules.Inventory.Domain;
 using WarehousePlatform.Modules.Organizations.Domain;
 using WarehousePlatform.Modules.Warehouses.Domain;
 
@@ -44,6 +45,14 @@ public sealed class WarehouseDbContext(
     public DbSet<Zone> Zones => Set<Zone>();
     public DbSet<Location> Locations => Set<Location>();
     public DbSet<Dock> Docks => Set<Dock>();
+
+    // Inventory ledger (PHASE-04)
+    public DbSet<InventoryTransaction> InventoryTransactions => Set<InventoryTransaction>();
+    public DbSet<StockBalance> StockBalances => Set<StockBalance>();
+    public DbSet<Lot> Lots => Set<Lot>();
+    public DbSet<SerialUnit> SerialUnits => Set<SerialUnit>();
+    public DbSet<Reservation> Reservations => Set<Reservation>();
+    public DbSet<IdempotencyRecord> IdempotencyRecords => Set<IdempotencyRecord>();
 
     // Referenced by the global query filter; evaluated by EF per query, not baked into the model.
     private bool TenantFilterBypassed => tenant.IsUnscoped;
@@ -126,6 +135,15 @@ public sealed class WarehouseDbContext(
             if (entry.State is EntityState.Modified or EntityState.Deleted)
             {
                 throw new InvalidOperationException("Audit log entries are immutable and cannot be modified or deleted.");
+            }
+        }
+
+        // Inventory ledger is append-only (also enforced by a DB trigger on PostgreSQL).
+        foreach (var entry in ChangeTracker.Entries<InventoryTransaction>())
+        {
+            if (entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                throw new InvalidOperationException("Inventory ledger entries are immutable; correct stock by appending reversing movements.");
             }
         }
 

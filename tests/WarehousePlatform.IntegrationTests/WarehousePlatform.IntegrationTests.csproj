@@ -19,6 +19,9 @@
     <ProjectReference Include="..\..\src\BuildingBlocks\WarehousePlatform.BuildingBlocks.Domain\WarehousePlatform.BuildingBlocks.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Organizations\WarehousePlatform.Modules.Organizations.Domain\WarehousePlatform.Modules.Organizations.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\IdentityAccess\WarehousePlatform.Modules.IdentityAccess.Domain\WarehousePlatform.Modules.IdentityAccess.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inventory\WarehousePlatform.Modules.Inventory.Domain\WarehousePlatform.Modules.Inventory.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Catalog\WarehousePlatform.Modules.Catalog.Domain\WarehousePlatform.Modules.Catalog.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Warehouses\WarehousePlatform.Modules.Warehouses.Domain\WarehousePlatform.Modules.Warehouses.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
