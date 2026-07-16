@@ -1,22 +1,28 @@
 # Handoff
 
-**From:** Session 006 (PHASE-05, 2026-07-16) → **To:** next agent/developer
+**From:** Session 010 (PHASE-09 + PHASE-10, 2026-07-16) → **To:** next agent/developer
 
 ## State in one line
-Receiving and putaway are live and post entirely through the movement engine. Next is **PHASE-06 (Internal Operations)**.
+PHASES 01–10 are complete: the API is a hardened **release candidate** covering the full inventory loop, with replenishment/reporting/integrations added and an OWASP/hardening pass done. Next is **PHASE-11 (thin client prototypes)**.
 
-## What you are inheriting (on top of PHASE-04)
-- `Inbound.Domain`: `ExpectedReceipt` (+lines/tolerance), `GoodsReceipt` (+lines), `PutawayTask`.
-- `WarehousePlatform.Persistence.Inbound.InboundService`: `PostReceiptAsync` (atomic + idempotent, via the engine), `ReverseReceiptAsync`, `SuggestPutawayLocationAsync`, `CompletePutawayAsync`.
-- Endpoints under `/api/v1/inbound/*` (expected-receipts, receipts, putaway) — permission-guarded, warehouse-scoped, Idempotency-Key on post/complete.
-- `MovementEngine` reversal now covers Quarantine/Block/Move. Migration `Inbound_Putaway` (5 tables). ADR-0009.
-- The **tracking-flag lock** is enforced: `POST /items/{id}/tracking-flags` returns 409 once the item has any inventory transaction.
+## What you are inheriting (PHASE-09 + PHASE-10)
+- `Replenishment.Domain`: `ReorderRule`. `Integrations.Domain`: `OutboxMessage`, `WebhookSubscription`, `WebhookDelivery`.
+- `Persistence.Replenishment.ReplenishmentService`: `UpsertRuleAsync`, `ReplenishmentSuggestionsAsync`, `TransferSuggestionsAsync` (recommendation-only).
+- `Persistence.Reporting.ReportingService`: `StockCardAsync`, `MovementsAsync`, `ByMovementTypeAsync`, `BelowMinAsync`, `DashboardSummaryAsync` (read-only, reconcile with the ledger).
+- `Persistence.Integrations.IntegrationsService`: `CreateWebhookAsync` (SSRF-guarded), `EnqueueEventAsync`, `DispatchPendingAsync` (at-least-once, HMAC-signed deliveries).
+- BuildingBlocks: `WebhookSigner` (HMAC-SHA256 + replay window, constant-time verify) and `OutboundUrlGuard` (SSRF).
+- Endpoints `/api/v1/replenishment/*`, `/api/v1/reports/*`, `/api/v1/dashboard/summary`, `/api/v1/exports`, `/api/v1/integrations/*`. 6 permissions. EF migration `ReplenishmentIntegrations` (4 tables). ADR-0013.
+- RC docs: `SECURITY_REVIEW_RESULTS.md`, `PERF_BASELINE.md`, `RUNBOOK.md`, `RELEASE_NOTES_RC.md`, `API_REFERENCE.md`.
 
-## The pattern to follow for PHASE-06
-- **Every stock change goes through `MovementEngine`.** For multi-step operations, wrap the per-line engine calls in a DB transaction for atomicity and use per-line idempotency keys — copy `InboundService.PostReceiptAsync`.
-- Warehouse transfers: transfer-out = `Issue` (or `Move` within a warehouse), transfer-in = `Receipt`; multi-step transfer is request → approve → post → receive.
-- Adjustments/counts post `Adjust` / `Issue` movements with a reason; approvals gate posting.
-- **Watch the enum-as-string ordering gotcha**: movement types are stored as strings, so `OrderBy(MovementType)` sorts alphabetically, not by enum value — order explicitly when sequence matters (e.g. reverse status-shifts before receipts).
+## The patterns that matter for PHASE-11
+- **The API is the single source of truth**; clients are thin OpenAPI consumers with **no business logic**. OpenAPI 3.1 is at `/openapi/v1.json` — generate the SDK from it. Pick Kiota or NSwag (write the ADR).
+- **Auth**: external OIDC, Authorization Code + PKCE for user apps; the API is a JWT resource server. Token storage per platform (Blazor BFF/cookie, WPF secure storage, MAUI SecureStorage) — never browser local storage.
+- Prove auth + SDK + a couple of round-trips (list items, post a movement, read balances). Keep it a prototype.
+
+## Watch-outs
+- **KI-005**: negative-stock override persistence deferred (DB floor stands).
+- **Runtime-gated** (Docker/staging, CI): load/failure tests, backup/restore drill, live migration timing, the 3 Docker-gated tests, and hosted workers (outbox dispatch loop, webhook HTTP delivery, export/import runners). The dispatch/sign *logic* ships and is tested; the HTTP send loop is a deployment concern (ADR-0013).
+- Don't regress the RC: keep `-warnaserror` clean and the 147-test suite green.
 
 ## How to build & test
 ```bash
@@ -25,12 +31,8 @@ dotnet run --project tests/WarehousePlatform.UnitTests
 dotnet run --project tests/WarehousePlatform.ArchitectureTests
 dotnet run --project tests/WarehousePlatform.IntegrationTests
 ```
-Solution-level `dotnet test` mis-discovers under MTP — run projects individually (KI-002). The `InventoryEngineHarness` (with `SeedInboundAsync` + `Inbound(...)`) is the fast way to test engine/service flows on SQLite.
-
-## Caveats / not done
-- Docker unavailable locally: **3 tests skip** (live migration-apply, real-parallel reservation, DB-trigger immutability) — they run on CI.
-- ASN deferred; putaway suggestion is a simple rule; approvals workflow arrives in PHASE-06. See NEXT_ACTIONS.
+Solution-level `dotnet test` mis-discovers under MTP — run projects individually (KI-002). The `InventoryEngineHarness` now has `Replenishment(...)`, `Reporting(...)`, `Integrations(...)`, `IssueAsync(...)` helpers plus the RC reconcile-invariant tests.
 
 ## Your first move
-1. Run the session-start sequence in [AGENTS.md](../AGENTS.md) §2; confirm build + tests green.
-2. If instructed, execute **PHASE-06** only. Plan: [docs/phases/PHASE-06.md](../docs/phases/PHASE-06.md).
+1. Run the session-start sequence in [AGENTS.md](../AGENTS.md) §2; confirm build + tests green (147 pass / 3 skip).
+2. If instructed, execute **PHASE-11** only (thin client prototypes). Plan: [docs/phases/PHASE-11.md](../docs/phases/PHASE-11.md). Consider tagging the RC first (maintainer action; see RELEASE_NOTES_RC.md).

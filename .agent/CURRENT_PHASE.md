@@ -1,27 +1,32 @@
 # Current Phase
 
-## PHASE-05 — Inbound & Putaway — **COMPLETE (with Docker caveats)**
+## PHASE-10 — API Hardening & Release Candidate — **COMPLETE (runtime-gated items in CI)**
 
-The receiving side of the warehouse is live, posting entirely through the movement engine.
+The platform is a hardened release candidate covering the full inventory operational loop (PHASES 01–09). This session delivered **PHASE-09 and PHASE-10 together**.
 
-### What was built
-- **Inbound module**: `ExpectedReceipt` (+ lines with tolerance), `GoodsReceipt` (+ lines, Draft/Posted/Reversed), `PutawayTask` (suggest-then-confirm).
-- **`InboundService`** (in Persistence): posts every stock change through `MovementEngine`. Receipt posting is **atomic** (one DB transaction wrapping per-line engine calls) and **idempotent** (document `Posted` status + per-line idempotency keys `receipt:{id}:line:{lineId}`). Reversal reverses Quarantine before Receipt (correct order). Putaway completion posts a `Move`.
-- **Receiving**: full / partial (accumulates `ReceivedQty` on the expected line) / **blind** (no expected doc); **per-line tolerance** with a distinct elevated `inbound.receive.tolerance.override` permission; lot/serial/expiry capture (validated by the ledger); **inspection routing** posts Receipt then Quarantine so stock is **Quarantined, not Available**.
-- **Labels**: label payloads generated from receipt lines (hardware out of scope). **Putaway**: rule-based location suggestion (first receivable storage/pick location, pluggable) + completion move.
-- **Tracking-flag lock enforced**: the catalog tracking-flags endpoint now rejects (409) once the item has any inventory transaction.
-- Extended `MovementEngine` reversal to handle Quarantine/Block/Move. New EF migration (5 tables). ADR-0009. 7 inbound permissions.
+### PHASE-09 — Replenishment, Reporting & Integrations
+- **Replenishment**: `ReorderRule` (min/max, safety, ROP, reorder qty, lead time) per item/warehouse + a **recommendation-only** suggestion engine (replenishment when `available ≤ ROP`; transfer/rebalance surplus→deficit). Never creates a PO or moves stock.
+- **Reporting** (read-only, org-scoped, capped): stock card (reconciles with the ledger), movements/receipts/issues, below-min, dashboard summary — computed over the immutable ledger + projection.
+- **Integrations**: webhook subscriptions (SSRF-guarded), the transactional **Outbox** (at-least-once, dead-lettered after the cap), and `DispatchPendingAsync` producing **HMAC-SHA256-signed** deliveries. `WebhookSigner` + `OutboundUrlGuard` in BuildingBlocks. Exports are synchronous + CSV-injection-safe.
+- 6 permissions; EF migration `ReplenishmentIntegrations` (4 tables). ADR-0013.
+
+### PHASE-10 — API Hardening & RC
+- **RC invariant tests** (`ReleaseCandidateHardeningTests`, runnable on SQLite): after a cross-phase batch the projection **reconciles with the ledger (zero drift)** and every balance holds its bucket invariant; a **rebuild** reproduces the projection exactly.
+- **OWASP API Top 10 review** ([SECURITY_REVIEW_RESULTS.md](../docs/SECURITY_REVIEW_RESULTS.md)) — API1–API10 mapped to controls; no unresolved high/critical at the code/design layer.
+- **Index/API-consistency review** — existing index coverage adequate (no speculative indexes added); versioning/Problem Details/pagination/Idempotency-Key/permissions consistent; no breaking changes.
+- **RC docs**: [PERF_BASELINE.md](../docs/PERF_BASELINE.md), [RUNBOOK.md](../docs/RUNBOOK.md), [RELEASE_NOTES_RC.md](../docs/RELEASE_NOTES_RC.md), [API_REFERENCE.md](../docs/API_REFERENCE.md).
 
 ### Evidence
 - `dotnet build -warnaserror` → **0 warnings, 0 errors**.
-- Tests → **88 passed, 3 skipped, 0 failed** (unit 19, architecture 6, integration 63 + 3 Docker-gated skips). Inbound coverage: full receipt posts to ledger + creates putaway task + updates expected line; idempotent post (one set of entries); inspection routing → Quarantined not Available; blind receipt; lot + serial capture; reversal restores balance + marks Reversed; putaway suggests storage + moves stock dock→storage; org isolation (can't post another org's receipt); tolerance band (unit theory); over-tolerance HTTP flow (400 without override, 201 with override); warehouse-scope 403.
+- Tests → **147 passed, 3 skipped, 0 failed** (unit 30, architecture 6, integration 114 = 111 pass + 3 Docker-gated skips).
 
-### Quality Gate — PASSED (Docker-gated inventory items validated on CI)
-- [x] All receipts post through the movement engine (no direct balance writes). [x] Tolerance, blind receiving, lot/serial/expiry capture correct and tested. [x] Idempotent posting + reversal verified. [x] Quarantine routing yields non-available stock. [x] Putaway suggestions + completion move stock. [x] Warehouse/org scoping; build clean; suite green; migration DDL verified.
+### Quality Gates — PASSED (runtime-gated items validated in CI/staging)
+**PHASE-09**: [x] suggestions recommendation-only (no auto-PO). [x] reports reconcile with the ledger. [x] exports permissioned/org-scoped/injection-safe. [x] outbox at-least-once + dead-letter; webhooks signed + verifiable. [x] SSRF protection; tenant isolation. [x] build clean; suite green.
+**PHASE-10**: [x] ledger invariants hold (reconcile drift = 0; rebuild reproduces projection). [x] OWASP API Top 10 reviewed, no unresolved high/critical. [x] no unintended breaking API changes. [x] full regression green; build clean. Load/failure/backup-restore/migration-timing are **runtime-gated** (Docker/staging, CI).
 
-Deviations in [STATE.yaml](STATE.yaml) and [ADR-0009](../docs/decisions/ADR-0009-inbound-putaway.md).
+Deviations in [STATE.yaml](STATE.yaml), [ADR-0013](../docs/decisions/ADR-0013-replenishment-reporting-integrations.md), and the RC docs.
 
 ---
 
-## Next phase: PHASE-06 — Internal Operations (NOT started)
-Do not begin without an explicit instruction. Relocation, warehouse transfer (multi-step), reservation/allocation, replenishment, blocking, status changes, scrap, cycle count, physical inventory, adjustments & approvals — all posting through `MovementEngine`. Plan: [docs/phases/PHASE-06.md](../docs/phases/PHASE-06.md). First actions in [.agent/NEXT_ACTIONS.md](NEXT_ACTIONS.md).
+## Next phase: PHASE-11 — Initial Consumer Applications (PROTOTYPES ONLY) (NOT started)
+Do not begin without an explicit instruction. Generate the OpenAPI SDK and prove a thin WPF/MAUI/Blazor client authenticates + performs basic ops against the RC API — **no business logic in the clients**. Needs the client-sdk-generator decision (Kiota vs NSwag). Plan: [docs/phases/PHASE-11.md](../docs/phases/PHASE-11.md). First actions in [.agent/NEXT_ACTIONS.md](NEXT_ACTIONS.md).

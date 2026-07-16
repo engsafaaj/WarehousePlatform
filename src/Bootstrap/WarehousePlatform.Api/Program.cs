@@ -30,6 +30,13 @@ builder.Services.AddDbContext<WarehouseDbContext>(options => options.UseNpgsql(c
 builder.Services.AddScoped<WarehousePlatform.Persistence.Inventory.MovementEngine>();
 builder.Services.AddScoped<WarehousePlatform.Persistence.Inventory.InventoryReconciliation>();
 builder.Services.AddScoped<WarehousePlatform.Persistence.Inbound.InboundService>();
+builder.Services.AddScoped<WarehousePlatform.Persistence.InternalOperations.InternalOperationsService>();
+builder.Services.AddScoped<WarehousePlatform.Persistence.Outbound.OutboundService>();
+builder.Services.AddScoped<WarehousePlatform.Persistence.Returns.ReturnsService>();
+builder.Services.AddScoped<WarehousePlatform.Persistence.Quality.QualityService>();
+builder.Services.AddScoped<WarehousePlatform.Persistence.Replenishment.ReplenishmentService>();
+builder.Services.AddScoped<WarehousePlatform.Persistence.Reporting.ReportingService>();
+builder.Services.AddScoped<WarehousePlatform.Persistence.Integrations.IntegrationsService>();
 
 // Authentication, authorization, tenant context, security middleware, rate limiting.
 builder.AddWarehouseSecurity();
@@ -57,6 +64,12 @@ app.MapWarehouseTopologyEndpoints();
 app.MapImportExportEndpoints();
 app.MapInventoryEndpoints();
 app.MapInboundEndpoints();
+app.MapInternalOperationsEndpoints();
+app.MapOutboundEndpoints();
+app.MapReturnsEndpoints();
+app.MapQualityEndpoints();
+app.MapReplenishmentReportingEndpoints();
+app.MapIntegrationsEndpoints();
 
 // Dev convenience only: best-effort migrate + seed when a database is actually reachable.
 // Production applies migrations and seeds as controlled deploy steps (see AGENTS.md / DevOps docs).

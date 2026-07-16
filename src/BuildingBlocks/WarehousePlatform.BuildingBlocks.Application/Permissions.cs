@@ -47,6 +47,59 @@ public static class Permissions
     public const string InboundPutawayExecute = "inbound.putaway.execute";
     public const string InboundRead = "inbound.read";
 
+    // Internal operations (PHASE-06).
+    public const string InternalRead = "internal.read";
+    public const string InternalRelocate = "internal.relocate";
+    public const string InternalTransferRequest = "internal.transfer.request";
+    public const string InternalTransferApprove = "internal.transfer.approve";
+    public const string InternalTransferPost = "internal.transfer.post";
+    public const string InternalTransferReceive = "internal.transfer.receive";
+    public const string InternalAdjustmentCreate = "internal.adjustment.create";
+    public const string InternalAdjustmentApprove = "internal.adjustment.approve";
+    public const string InternalAdjustmentPost = "internal.adjustment.post";
+    public const string InternalScrapCreate = "internal.scrap.create";
+    public const string InternalScrapApprove = "internal.scrap.approve";
+    public const string InternalScrapPost = "internal.scrap.post";
+    public const string InternalCountExecute = "internal.count.execute";
+    public const string InternalCountPost = "internal.count.post";
+    public const string InternalStockBlock = "internal.stock.block";
+    public const string InternalStockUnblock = "internal.stock.unblock";
+    public const string InternalStatusChange = "internal.status.change";
+    public const string InternalReplenishmentManage = "internal.replenishment.manage";
+    public const string InternalReservationManage = "internal.reservation.manage";
+    public const string InternalNegativeStockManage = "internal.negativestock.manage";
+
+    // Outbound: picking, packing & shipping (PHASE-07).
+    public const string OutboundRead = "outbound.read";
+    public const string OutboundIssueOrderWrite = "outbound.issueorder.write";
+    public const string OutboundAllocate = "outbound.allocate";
+    public const string OutboundPick = "outbound.pick";
+    public const string OutboundSubstitute = "outbound.substitute";
+    public const string OutboundPack = "outbound.pack";
+    public const string OutboundDispatch = "outbound.dispatch";
+    public const string OutboundDispatchReverse = "outbound.dispatch.reverse";
+    public const string OutboundPodCapture = "outbound.pod.capture";
+
+    // Returns & quality & traceability (PHASE-08).
+    public const string ReturnsCreate = "returns.create";
+    public const string ReturnsReceive = "returns.receive";
+    public const string ReturnsDisposition = "returns.disposition";
+    public const string ReturnsReverse = "returns.reverse";
+    public const string QualityOrderManage = "quality.order.manage";
+    public const string QualityInspect = "quality.inspect";
+    public const string QualityDisposition = "quality.disposition";
+    public const string QualityRelease = "quality.release";
+    public const string QualityRecallSimulate = "quality.recall.simulate";
+    public const string QualityTraceRead = "quality.trace.read";
+
+    // Replenishment, reporting & integrations (PHASE-09).
+    public const string ReplenishmentRulesWrite = "replenishment.rules.write";
+    public const string ReplenishmentSuggestionsRead = "replenishment.suggestions.read";
+    public const string ReportingRead = "reporting.read";
+    public const string ReportingExport = "reporting.export";
+    public const string IntegrationsWebhookManage = "integrations.webhook.manage";
+    public const string IntegrationsImport = "integrations.import";
+
     public static IReadOnlyList<string> All { get; } =
     [
         OrganizationsRead, OrganizationsWrite,
@@ -62,5 +115,19 @@ public static class Permissions
         InventoryBalanceRead, InventoryLedgerRead, InventoryReconcile, InventoryRebuild,
         InboundExpectedReceiptWrite, InboundReceive, InboundReceiveToleranceOverride,
         InboundPost, InboundReverse, InboundPutawayExecute, InboundRead,
+        InternalRead, InternalRelocate,
+        InternalTransferRequest, InternalTransferApprove, InternalTransferPost, InternalTransferReceive,
+        InternalAdjustmentCreate, InternalAdjustmentApprove, InternalAdjustmentPost,
+        InternalScrapCreate, InternalScrapApprove, InternalScrapPost,
+        InternalCountExecute, InternalCountPost,
+        InternalStockBlock, InternalStockUnblock, InternalStatusChange,
+        InternalReplenishmentManage, InternalReservationManage, InternalNegativeStockManage,
+        OutboundRead, OutboundIssueOrderWrite, OutboundAllocate, OutboundPick, OutboundSubstitute,
+        OutboundPack, OutboundDispatch, OutboundDispatchReverse, OutboundPodCapture,
+        ReturnsCreate, ReturnsReceive, ReturnsDisposition, ReturnsReverse,
+        QualityOrderManage, QualityInspect, QualityDisposition, QualityRelease,
+        QualityRecallSimulate, QualityTraceRead,
+        ReplenishmentRulesWrite, ReplenishmentSuggestionsRead, ReportingRead, ReportingExport,
+        IntegrationsWebhookManage, IntegrationsImport,
     ];
 }

@@ -13,6 +13,7 @@ internal sealed class WarehouseConfiguration : IEntityTypeConfiguration<Warehous
         builder.Ignore(x => x.DomainEvents);
         builder.Property(x => x.Code).HasMaxLength(32).IsRequired();
         builder.Property(x => x.Name).HasMaxLength(256).IsRequired();
+        builder.Property(x => x.ApprovalThresholdQty).HasPrecision(18, 4);
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder.HasIndex(x => new { x.OrganizationId, x.Code }).IsUnique();
     }

@@ -361,3 +361,15 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# ---------------------------------------------------------------------------
+# Deployment secrets — NEVER commit (AGENTS.md §8: no secrets in the repo).
+# The real values live only in these local, gitignored files; see
+# docs/DEPLOYMENT_TARGET.md for the (non-secret) target description.
+# ---------------------------------------------------------------------------
+constring.txt
+*.publishSettings
+*-WebDeploy.publishSettings
+appsettings.*.Local.json
+appsettings.Secrets.json
+secrets.json

@@ -7,8 +7,14 @@ using WarehousePlatform.Modules.Audit.Domain;
 using WarehousePlatform.Modules.Catalog.Domain;
 using WarehousePlatform.Modules.IdentityAccess.Domain;
 using WarehousePlatform.Modules.Inbound.Domain;
+using WarehousePlatform.Modules.InternalOperations.Domain;
 using WarehousePlatform.Modules.Inventory.Domain;
 using WarehousePlatform.Modules.Organizations.Domain;
+using WarehousePlatform.Modules.Outbound.Domain;
+using WarehousePlatform.Modules.Integrations.Domain;
+using WarehousePlatform.Modules.Quality.Domain;
+using WarehousePlatform.Modules.Replenishment.Domain;
+using WarehousePlatform.Modules.Returns.Domain;
 using WarehousePlatform.Modules.Warehouses.Domain;
 
 namespace WarehousePlatform.Persistence;
@@ -59,6 +65,34 @@ public sealed class WarehouseDbContext(
     public DbSet<ExpectedReceipt> ExpectedReceipts => Set<ExpectedReceipt>();
     public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
     public DbSet<PutawayTask> PutawayTasks => Set<PutawayTask>();
+
+    // Internal operations (PHASE-06)
+    public DbSet<RelocationTask> RelocationTasks => Set<RelocationTask>();
+    public DbSet<WarehouseTransfer> WarehouseTransfers => Set<WarehouseTransfer>();
+    public DbSet<StockAdjustment> StockAdjustments => Set<StockAdjustment>();
+    public DbSet<ScrapOrder> ScrapOrders => Set<ScrapOrder>();
+    public DbSet<StockCount> StockCounts => Set<StockCount>();
+    public DbSet<ReplenishmentTask> ReplenishmentTasks => Set<ReplenishmentTask>();
+
+    // Outbound (PHASE-07)
+    public DbSet<IssueOrder> IssueOrders => Set<IssueOrder>();
+    public DbSet<Allocation> Allocations => Set<Allocation>();
+    public DbSet<Backorder> Backorders => Set<Backorder>();
+    public DbSet<Package> Packages => Set<Package>();
+    public DbSet<Dispatch> Dispatches => Set<Dispatch>();
+
+    // Returns & quality (PHASE-08)
+    public DbSet<ReturnOrder> ReturnOrders => Set<ReturnOrder>();
+    public DbSet<Rma> Rmas => Set<Rma>();
+    public DbSet<QualityOrder> QualityOrders => Set<QualityOrder>();
+    public DbSet<SamplingPlan> SamplingPlans => Set<SamplingPlan>();
+    public DbSet<ReworkOrder> ReworkOrders => Set<ReworkOrder>();
+
+    // Replenishment & integrations (PHASE-09)
+    public DbSet<ReorderRule> ReorderRules => Set<ReorderRule>();
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<WebhookSubscription> WebhookSubscriptions => Set<WebhookSubscription>();
+    public DbSet<WebhookDelivery> WebhookDeliveries => Set<WebhookDelivery>();
 
     // Referenced by the global query filter; evaluated by EF per query, not baked into the model.
     private bool TenantFilterBypassed => tenant.IsUnscoped;

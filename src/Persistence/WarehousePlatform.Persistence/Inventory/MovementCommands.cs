@@ -17,7 +17,8 @@ public sealed record PostMovementCommand(
     Guid? ReasonCodeId,
     string? DocumentType,
     Guid? DocumentId,
-    string? IdempotencyKey);
+    string? IdempotencyKey,
+    bool AllowNegative = false);
 
 public sealed record ReserveCommand(
     Guid WarehouseId,

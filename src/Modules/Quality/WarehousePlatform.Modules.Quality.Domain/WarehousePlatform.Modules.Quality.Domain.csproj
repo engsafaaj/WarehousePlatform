@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Quality domain. References the shared domain building blocks only. No EF/ASP.NET/Npgsql. -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\WarehousePlatform.BuildingBlocks.Domain\WarehousePlatform.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+</Project>

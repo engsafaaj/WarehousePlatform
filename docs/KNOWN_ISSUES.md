@@ -71,12 +71,23 @@ Table view (kept in sync with entries above):
 - Related: docs/ARCHITECTURE.md (Aspire section), NEXT_ACTIONS carry-over.
 - Status: Deferred → BACKLOG
 
+### KI-005 — Negative-stock override cannot persist (PHASE-04 DB floor)
+- Severity: Medium
+- Area: inventory / internal operations
+- Discovered: 2026-07-16
+- Related phase: PHASE-06
+- Description: The per-warehouse negative-stock policy (`Warehouse.AllowNegativeStock` + `internal.negativestock.manage` + policy endpoint) is wired end-to-end and honoured by the `MovementEngine` balance logic, but PHASE-04's `ck_stock_balances_non_negative` DB CHECK constraint (`on_hand/available/... >= 0`) still forbids persisting a negative balance. So an allow-negative movement is rejected cleanly with `inventory.negative_stock_forbidden` (HTTP 409) instead of storing a negative balance. The default (forbidden) policy is fully enforced and tested. Enabling true negative balances = relax the CHECK to permit negative `on_hand`/`available` (keep reserved/blocked/quarantined ≥ 0) via a migration — a change to a critical PHASE-04 invariant, so it was deferred to its own decision per the maintainer's call this session.
+- Workaround: None needed for the default (forbidden) policy. To enable overselling later, relax the constraint under a dedicated ADR; the application layer already supports it.
+- Related: ADR-0008 (ledger), ADR-0010 (internal operations), AGENTS.md §6.
+- Status: Deferred → BACKLOG
+
 | ID | Title | Severity | Area | Discovered | Phase | Status |
 |----|-------|----------|------|-----------|-------|--------|
 | KI-001 | No code yet; tracking begins PHASE-01 | Trivial | process | 2026-07-16 | PHASE-00 | Fixed |
 | KI-002 | `dotnet test` mis-discovers under MTP | Low | test tooling | 2026-07-16 | PHASE-01 | Won't Fix |
 | KI-003 | Testcontainers migration test skips (no Docker) | Low | integration | 2026-07-16 | PHASE-01 | Deferred |
 | KI-004 | Aspire AppHost deferred (no Docker) | Low | dev orchestration | 2026-07-16 | PHASE-01 | Deferred |
+| KI-005 | Negative-stock override blocked by DB floor | Medium | inventory | 2026-07-16 | PHASE-06 | Deferred |
 
 ---
 

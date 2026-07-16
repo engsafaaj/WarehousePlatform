@@ -160,11 +160,13 @@ internal static class InventoryProblem
         {
             var c when c.EndsWith("not_found", StringComparison.Ordinal) => StatusCodes.Status404NotFound,
             "no_organization_context" => StatusCodes.Status400BadRequest,
+            "internal.sod_violation" => StatusCodes.Status403Forbidden,
+            "internal.approval_required" => StatusCodes.Status409Conflict,
             "inventory.concurrency_conflict" or "inventory.idempotency_conflict" or "inventory.already_reversed"
                 or "inventory.serial_already_on_hand" or "inventory.serial_already_issued" => StatusCodes.Status409Conflict,
             "inventory.insufficient_stock" or "inventory.reserved_insufficient"
                 or "inventory.blocked_insufficient" or "inventory.quarantined_insufficient"
-                or "inventory.reversal_insufficient" => StatusCodes.Status409Conflict,
+                or "inventory.reversal_insufficient" or "inventory.negative_stock_forbidden" => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest,
         };
 

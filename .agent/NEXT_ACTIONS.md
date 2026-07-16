@@ -1,20 +1,21 @@
 # Next Actions
 
-Immediate, ordered next steps. This is **PHASE-06** — do not start without an explicit instruction.
+Immediate, ordered next steps. This is **PHASE-11** — do not start without an explicit instruction.
 
-## Carry-over (small)
-- Aspire AppHost (Docker env); verify the 3 Docker-gated tests run on CI.
-- Deferred: ASN (inbound), item PATCH/DELETE, category delete rules, warehouse PATCH, org/user PATCH, service-client rotation, ETag/If-Match on balance reads, negative-stock policy toggle, posting/rebuild benchmark, async import jobs + Excel export.
+## Carry-over (small / deferred)
+- **client-sdk-generator ADR** (Kiota vs NSwag) — needed before PHASE-11 clients.
+- **KI-005**: negative-stock override persistence — decide whether to relax the `ck_stock_balances_non_negative` DB floor (own ADR).
+- **Runtime-gated (Docker/staging, CI)**: load & failure tests, backup/restore drill, live migration-apply timing, real-parallel reservation, DB-trigger immutability, distributed rate limiter, resilient integration HTTP client, hosted background workers (outbox dispatch loop, webhook HTTP delivery, export/import job runners).
+- Deferred features: trace/report materialized read-models (build if scale demands), generalized import framework, ASN, item/warehouse/org PATCH, wave/cluster/zone picking (PHASE-13).
 
-## PHASE-06 — Internal Operations
-1. **Relocation** (move within a warehouse) and **warehouse transfer** (multi-step: request → approve → post → receive) — the transfer-out issues, transfer-in receives, via `MovementEngine` (Move / Issue+Receipt across warehouses).
-2. **Reservation / allocation** flows for internal consumption (build on the PHASE-04 reservation engine).
-3. **Replenishment** (basic suggestions), **stock blocking/unblocking**, **status changes**, **scrap** (issue to a scrap reason).
-4. **Cycle count** & **physical inventory**: count entry, blind count, variance, adjustments with approval thresholds; adjustments post through the engine (Adjust / Issue).
-5. Approvals workflow (Draft/Submitted/Approved/Posted/Reversed) with value/quantity thresholds and separation of duties.
-6. Permissions (internalops.*), warehouse scope, tenant isolation, OpenAPI, tests.
+## PHASE-11 — Initial Consumer Applications (PROTOTYPES ONLY)
+1. Adopt the **client-sdk-generator** (Kiota or NSwag) — write the ADR — and generate the SDK from `/openapi/v1.json`.
+2. Prove a **thin** client (one of WPF / MAUI / Blazor) can: authenticate via the external OIDC flow (Auth Code + PKCE), consume the generated SDK, and perform **basic** warehouse operations (e.g. list items, post a movement, view balances) against the RC API.
+3. **No business logic in clients** — they are integration-proof prototypes only; token storage per platform (Blazor BFF/cookie, WPF secure Windows storage, MAUI SecureStorage).
+4. Keep it minimal: prove auth + SDK + a couple of round-trips; not a product.
 
 ## Reminders
-- One phase per session. Tests with code. New tenant entity ⇒ `ITenantOwned`. Guid keys `ValueGeneratedNever`.
-- **All stock changes go through `MovementEngine`** (idempotency + concurrency + immutable ledger). Wrap multi-step postings in a DB transaction for atomicity (see `InboundService`).
+- One phase per session. The API is the single source of truth — clients never implement inventory rules.
+- OpenAPI 3.1 is published at `/openapi/v1.json`; it is the SDK source (see `docs/API_REFERENCE.md`).
+- The platform is an RC: build `-warnaserror` clean, 147 tests green (3 Docker-gated skips). Don't regress it.
 - Run tests with `dotnet run --project <test-project>`. Update all memory files + CHANGELOG at session end.

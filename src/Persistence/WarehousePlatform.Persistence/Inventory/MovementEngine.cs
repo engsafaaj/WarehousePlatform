@@ -111,7 +111,7 @@ public sealed class MovementEngine(WarehouseDbContext db, ICurrentUser currentUs
                     return NoStock();
                 }
 
-                var issue = balance.Issue(command.Quantity, AllowNegative);
+                var issue = balance.Issue(command.Quantity, command.AllowNegative);
                 if (issue.IsFailure)
                 {
                     return issue;
@@ -146,7 +146,7 @@ public sealed class MovementEngine(WarehouseDbContext db, ICurrentUser currentUs
                     return NoStock();
                 }
 
-                var issue = fromBalance.Issue(command.Quantity, AllowNegative);
+                var issue = fromBalance.Issue(command.Quantity, command.AllowNegative);
                 if (issue.IsFailure)
                 {
                     return issue;
@@ -171,7 +171,7 @@ public sealed class MovementEngine(WarehouseDbContext db, ICurrentUser currentUs
                 }
 
                 var balance = await GetOrCreateBalanceAsync(org, command.WarehouseId, item.Id, location.Value, lotId, serialId, ct);
-                var adjust = balance.Adjust(command.Quantity, AllowNegative);
+                var adjust = balance.Adjust(command.Quantity, command.AllowNegative);
                 if (adjust.IsFailure)
                 {
                     return adjust;
@@ -608,6 +608,12 @@ public sealed class MovementEngine(WarehouseDbContext db, ICurrentUser currentUs
         catch (DbUpdateConcurrencyException)
         {
             return Result.Failure<T>(new Error("inventory.concurrency_conflict", "The stock changed concurrently; retry the operation."));
+        }
+        catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("ck_stock_balances_non_negative", StringComparison.Ordinal) == true)
+        {
+            // The per-warehouse allow-negative policy is honoured by the balance logic, but the PHASE-04
+            // DB floor forbids persisting a negative balance. Relaxing that floor is deferred (KI-005 / ADR-0010).
+            return Result.Failure<T>(new Error("inventory.negative_stock_forbidden", "This movement would drive stock negative, which the ledger currently forbids."));
         }
     }
 

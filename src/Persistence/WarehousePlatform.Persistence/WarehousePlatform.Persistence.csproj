@@ -11,6 +11,12 @@
     <ProjectReference Include="..\..\Modules\Warehouses\WarehousePlatform.Modules.Warehouses.Domain\WarehousePlatform.Modules.Warehouses.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Inventory\WarehousePlatform.Modules.Inventory.Domain\WarehousePlatform.Modules.Inventory.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Inbound\WarehousePlatform.Modules.Inbound.Domain\WarehousePlatform.Modules.Inbound.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\InternalOperations\WarehousePlatform.Modules.InternalOperations.Domain\WarehousePlatform.Modules.InternalOperations.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Outbound\WarehousePlatform.Modules.Outbound.Domain\WarehousePlatform.Modules.Outbound.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Returns\WarehousePlatform.Modules.Returns.Domain\WarehousePlatform.Modules.Returns.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Quality\WarehousePlatform.Modules.Quality.Domain\WarehousePlatform.Modules.Quality.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Replenishment\WarehousePlatform.Modules.Replenishment.Domain\WarehousePlatform.Modules.Replenishment.Domain.csproj" />
+    <ProjectReference Include="..\..\Modules\Integrations\WarehousePlatform.Modules.Integrations.Domain\WarehousePlatform.Modules.Integrations.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />

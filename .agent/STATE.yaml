@@ -7,19 +7,22 @@ project:
   database: postgresql-18-primary; sqlserver-2025-optional
 
 status:
-  current_phase: PHASE-05
-  current_phase_status: complete-with-docker-caveats
-  last_completed_phase: PHASE-05
+  current_phase: PHASE-10
+  current_phase_status: complete-with-runtime-gated-caveats
+  last_completed_phase: PHASE-10
   last_updated_utc: 2026-07-16T00:00:00Z
   last_session_summary: >
-    Inbound & Putaway. Inbound module (ExpectedReceipt+lines, GoodsReceipt+lines, PutawayTask) with
-    InboundService that posts every stock change through the MovementEngine — atomic (one DB transaction
-    wrapping per-line engine calls) and idempotent (document status + per-line keys). Full/partial/blind
-    receiving, per-line tolerance with an elevated override permission, lot/serial/expiry capture,
-    inspection routing to Quarantined (not Available), label payloads, rule-based putaway suggestion +
-    completion (Move). Reversal (reverses Quarantine before Receipt). Tracking-flag lock now enforced
-    (item with movements). Extended the engine's reversal to Quarantine/Block/Move. Build clean (0 warnings).
-    Tests 88 passed / 3 skipped (Docker) / 0 failed.
+    PHASE-09 + PHASE-10 in one batch. PHASE-09 (Replenishment, Reporting & Integrations): new Replenishment
+    module (ReorderRule) + Integrations module (OutboxMessage, WebhookSubscription, WebhookDelivery);
+    ReplenishmentService (recommendation-only reorder + transfer/rebalance suggestions), ReportingService
+    (stock-card/movements/receipts/issues/below-min/dashboard read-only over the ledger, reconciling with it),
+    IntegrationsService (webhook subs SSRF-guarded, outbox enqueue + at-least-once signed dispatch);
+    WebhookSigner (HMAC-SHA256 + replay window) and OutboundUrlGuard (SSRF) in BuildingBlocks; 6 permissions,
+    migration ReplenishmentIntegrations (4 tables), ADR-0013. PHASE-10 (API Hardening & RC): cross-phase
+    reconciliation invariant tests (zero drift + rebuild reproduces projection), OWASP API Top 10 review,
+    index/API-consistency review, and the RC docs (SECURITY_REVIEW_RESULTS, PERF_BASELINE, RUNBOOK,
+    RELEASE_NOTES_RC, API_REFERENCE). Build clean (0 warnings). Tests 147 passed / 3 skipped (Docker) / 0
+    failed. RC ready to tag (maintainer action).
 
 build:
   status: succeeded
@@ -32,17 +35,17 @@ tests:
   status: passed
   runner: xunit-v3-on-microsoft-testing-platform
   command: dotnet run --project <test-project>   # solution-level `dotnet test` mis-discovers under MTP
-  total: 91
-  passed: 88
+  total: 150
+  passed: 147
   failed: 0
   skipped: 3   # Docker-gated: migration-apply, real-parallel reservation, DB-trigger immutability
-  breakdown: "unit 19, architecture 6, integration 63 (+3 skipped)"
+  breakdown: "unit 30, architecture 6, integration 114 (111 pass + 3 skipped)"
   last_run_utc: 2026-07-16T00:00:00Z
 
 quality:
   warnings: 0
-  known_issues: 4
-  security_findings: 0
+  known_issues: 5
+  security_findings: 0   # OWASP API Top 10 reviewed; no unresolved high/critical at code/design layer
 
 work:
   completed:
@@ -51,14 +54,19 @@ work:
     - PHASE-02 identity/orgs/security
     - PHASE-03 catalog & warehouse topology
     - PHASE-04 inventory ledger & stock balance (movement engine)
-    - PHASE-05 inbound & putaway (receiving posts through the engine; tracking-flag lock enforced)
+    - PHASE-05 inbound & putaway
+    - PHASE-06 internal operations
+    - PHASE-07 outbound (FIFO/FEFO allocation, pick/dispatch/reversal)
+    - PHASE-08 returns, quality & traceability
+    - PHASE-09 replenishment, reporting & integrations (suggestions, reports, outbox + signed webhooks)
+    - PHASE-10 API hardening & release candidate (OWASP review, reconcile invariants, RC docs)
   in_progress: []
   blocked:
-    - Real-parallel concurrency, DB-trigger immutability, and live migration-apply need Docker (absent locally; present in CI)
+    - Runtime-gated (Docker/staging, run in CI): load & failure tests, backup/restore drill, live migration-apply timing, real-parallel reservation, DB-trigger immutability, distributed rate limiter, resilient integration HTTP client, hosted background workers (outbox dispatch loop / webhook HTTP delivery / export & import job runners)
+    - Negative-stock override persistence needs the PHASE-04 DB non-negative CHECK relaxed (KI-005; deferred to a dedicated ADR)
   next_actions:
-    - Begin PHASE-06 Internal Operations (only on explicit instruction)
-    - Relocation, warehouse transfer (multi-step), reservation/allocation, replenishment, blocking, status changes, scrap
-    - Cycle count, physical inventory, adjustments & approvals — all posting through the MovementEngine
+    - Begin PHASE-11 Initial Consumer Applications — prototypes only (only on explicit instruction)
+    - Generate the OpenAPI SDK; prove a thin WPF/MAUI/Blazor client authenticates + performs basic ops against the RC API (no business logic in clients)
 
 decisions:
   accepted_adrs:
@@ -71,11 +79,22 @@ decisions:
     - ADR-0007-catalog-topology
     - ADR-0008-inventory-ledger-implementation
     - ADR-0009-inbound-putaway
+    - ADR-0010-internal-operations
+    - ADR-0011-outbound
+    - ADR-0012-returns-quality-traceability
+    - ADR-0013-replenishment-reporting-integrations
   pending_adrs:
     - self-issuing-oidc (OpenIddict) — decide if/when self-hosted token issuance is required
-    - client-sdk-generator (Kiota vs NSwag)
-  phase05_deviations:
-    - InboundService lives in Persistence (composition/infra), consistent with the movement engine
-    - ASN deferred (optional; expected receipts cover inbound planning) — backlog
-    - atomic multi-line posting via an explicit DB transaction wrapping per-line engine SaveChanges
-    - putaway location suggestion is a simple rule (first receivable storage/pick location), pluggable
+    - client-sdk-generator (Kiota vs NSwag) — needed for PHASE-11 clients
+    - negative-stock-floor-relaxation — decide whether to relax ck_stock_balances_non_negative (KI-005)
+    - trace-read-model / reporting-materialized-views — build if history depth demands it
+  phase09_deviations:
+    - Replenishment/Integrations Domain-only modules; Reporting is a service (no entities); services in Persistence
+    - suggestions & reports computed on demand (no suggestion/report-definition tables)
+    - exports run synchronously (CSV-injection-safe); hosted background workers runtime-gated
+    - outbox at-least-once + dead-letter modelled; HTTP send loop is a hosted worker (runtime-gated)
+    - webhooks HMAC-signed + SSRF-guarded; secret at-rest encryption is a deployment concern
+    - generalized import framework + integration-endpoint registry deferred (PHASE-03 catalog import stands)
+  phase10_deviations:
+    - load/failure/backup-restore/migration-timing are runtime-gated (Docker/staging, CI) — documented not run locally
+    - RC tag is a maintainer release action (not automated); no new indexes added (existing coverage adequate)

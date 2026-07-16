@@ -4,6 +4,117 @@ Append one entry per session. Newest first. Record exact commands and their resu
 
 ---
 
+## Session 010 — 2026-07-16 — PHASE-09 + PHASE-10 (batch)
+
+**Goal:** Complete PHASE-09 (Replenishment, Reporting & Integrations) and PHASE-10 (API Hardening & Release Candidate) in one session.
+
+**Produced — PHASE-09**
+- `Replenishment.Domain` (`ReorderRule`) + `Integrations.Domain` (`OutboxMessage`, `WebhookSubscription`, `WebhookDelivery`) — new modules + wiring.
+- BuildingBlocks: `WebhookSigner` (HMAC-SHA256 + replay window, constant-time verify) + `OutboundUrlGuard` (SSRF).
+- Persistence: `ReplenishmentService` (recommendation-only reorder + transfer suggestions), `ReportingService` (stock-card/movements/receipts/issues/below-min/dashboard, read-only, reconciling with the ledger), `IntegrationsService` (webhook subs SSRF-guarded + outbox enqueue + at-least-once signed dispatch) + configs + DbSets + migration `ReplenishmentIntegrations` (4 tables).
+- Api: `ReplenishmentReportingEndpoints` + `IntegrationsEndpoints` + DI. 6 permissions. ADR-0013.
+- Tests: `WebhookSecurityTests` (unit: HMAC + SSRF matrix), `ReplenishmentReportingIntegrationsTests` (suggestions at/below ROP, transfer, stock-card reconcile, below-min, outbox signed delivery + idempotent, SSRF reject, isolation).
+
+**Produced — PHASE-10**
+- `ReleaseCandidateHardeningTests` (SQLite): after a cross-phase batch the projection reconciles with the ledger (zero drift) + every balance holds its invariant; rebuild reproduces the projection.
+- RC docs: `SECURITY_REVIEW_RESULTS.md` (OWASP API Top 10), `PERF_BASELINE.md`, `RUNBOOK.md`, `RELEASE_NOTES_RC.md`, `API_REFERENCE.md`.
+- Index/API-consistency review (no changes needed; no speculative indexes added).
+
+**Commands run + results**
+- `dotnet build -warnaserror` → **succeeded, 0 warnings, 0 errors** (fixed CA1305 on decimal.ToString in the CSV export via InvariantCulture).
+- `dotnet ef migrations add ReplenishmentIntegrations_20260716` → succeeded; verified 4 tables (reorder_rules, outbox_messages, webhook_subscriptions, webhook_deliveries).
+- Ran all 3 test projects via MTP → **147 passed, 3 skipped (Docker), 0 failed** (unit 30, arch 6, integration 114 = 111 pass + 3 skip).
+
+**Decisions / notes**
+- Suggestions & reports computed on demand (no suggestion/read-model tables); outbox HTTP-send + hosted workers runtime-gated (ADR-0013).
+- PHASE-10 is fundamentally a hardening/review/docs pass; load/failure/backup-restore/live-migration-timing require Docker/staging and run in CI — documented, not run locally.
+- RC ready to tag (`v1.0.0-rc.1`) — a maintainer release action, not automated here.
+
+**Quality Gates (PHASE-09 + PHASE-10):** PASSED — suggestions recommendation-only; reports reconcile with the ledger; outbox at-least-once + signed webhooks + SSRF; ledger invariants hold (reconcile drift = 0; rebuild reproduces projection); OWASP API Top 10 reviewed (no unresolved high/critical); no breaking API changes; build clean; suite green.
+
+**Next:** PHASE-11 Initial Consumer Applications — thin client prototypes (only on explicit instruction).
+
+---
+
+## Session 009 — 2026-07-16 — PHASE-08 Returns, Quality & Traceability
+
+**Goal:** Build returns (customer/internal/supplier) + disposition, quality inspection with sampling/acceptance, quarantine/rework, and traceability (backward/forward/recall/expiry), all through the movement engine.
+
+**Produced**
+- `Returns.Domain` + `Quality.Domain` (new modules + slnx/csproj wiring): `ReturnOrder`(+lines), `Rma`, `QualityOrder`, `SamplingPlan`, `ReworkOrder`, enums.
+- Persistence: `ReturnsService` (receive = Receipt + Quarantine; disposition restock/scrap/RTS/rework/quarantine; append-only reverse preserving trace) + `QualityService` (sample/inspect/accept-gated-by-acceptance/reject; quarantine release; rework complete; backward/forward trace + recall simulation + expiry over the ledger) + configs + DbSets + migration `ReturnsQuality` (6 tables).
+- Api: `ReturnsEndpoints` + `QualityEndpoints` (`/api/v1/returns/*`, `/api/v1/quality/*`) + DI. 10 permissions.
+- Tests: `ReturnsQualityServiceTests` (11) + `ReturnsQualityApiTests` (2) + harness helpers (`Returns`, `Quality`, `IssueSerialAsync`, `QuarantineStockAsync`). ADR-0012.
+
+**Commands run + results**
+- `dotnet build -warnaserror` → **succeeded, 0 warnings, 0 errors** (after removing an unread `currentUser` primary-ctor param on both services — CS9113).
+- `dotnet ef migrations add ReturnsQuality_20260716` → succeeded; verified 6 tables (return_orders, return_lines, rmas, quality_orders, sampling_plans, rework_orders).
+- Ran all 3 test projects via MTP → **127 passed, 3 skipped (Docker), 0 failed** (unit 19, arch 6, integration 105 = 102 pass + 3 skip).
+
+**Decisions / notes**
+- **Traceability computed over the immutable ledger** (DocumentType/DocumentId + lot/serial) — no denormalized trace table; read-model deferred (pending ADR).
+- Deviations from the PHASE-08 table list (disposition-on-line, inspection/acceptance folded into quality order/sampling plan, recall read-only inline) — documented in ADR-0012.
+- Serial return safety reuses the engine's `SerialUnit.Receive` guard (a never-shipped serial can't be restocked) — no new guard.
+
+**Quality Gate (PHASE-08):** PASSED — returns + dispositions post correct movements; quality sampling/acceptance drives release/quarantine; backward/forward trace + recall correct; expiry enforced; reversal preserves the trace chain; scoping; build clean; suite green.
+
+**Next:** PHASE-09 Replenishment, Reporting & Integrations (only on explicit instruction).
+
+---
+
+## Session 008 — 2026-07-16 — PHASE-07 Outbound, Picking, Packing & Shipping
+
+**Goal:** Build the outbound flow (issue orders, FIFO/FEFO allocation, pick/short/backorder, substitution, pack, dispatch, PoD, reversal), all posting through the movement engine.
+
+**Produced**
+- `Outbound.Domain` (new module + slnx/csproj wiring): `IssueOrder`(+lines), `Allocation` (pick unit), `Backorder`, `Package`(+contents), `Dispatch`(+lines, embedded PoD), enums.
+- Persistence: `OutboundService` (allocate via removal strategy FIFO/FEFO excluding expired/quarantined/blocked; pick full/partial/short + backorders; substitution; pack/stage; dispatch = ReleaseReservation + Issue, atomic + idempotent; PoD; reverse; backorder release) + `OutboundConfigurations` + DbSets + migration `Outbound` (8 tables).
+- Api: `OutboundEndpoints` (`/api/v1/outbound/*`) + DI. 9 permissions.
+- Tests: `OutboundServiceTests` (10) + `OutboundApiTests` (2) + harness helpers (`Outbound`, `ReceiveAsync` expiry param, `ReceiveSerialAsync`). ADR-0011.
+
+**Commands run + results**
+- `dotnet build -warnaserror` → **succeeded, 0 warnings, 0 errors**.
+- `dotnet ef migrations add Outbound_20260716` → succeeded; verified 8 tables (issue_orders, issue_order_lines, allocations, backorders, packages, package_contents, dispatches, dispatch_lines).
+- Ran all 3 test projects via MTP → **114 passed, 3 skipped (Docker), 0 failed** (unit 19, arch 6, integration 92 = 89 pass + 3 skip).
+
+**Decisions / notes**
+- Dispatch uses **ReleaseReservation + Issue** (`DocumentType="Dispatch"`) rather than ConfirmReservation, so reversal is uniform and needs no engine change.
+- Deviations from the PHASE-07 table list (allocation-is-the-pick-unit, substitution-on-line, PoD-on-dispatch, shipments/dispatches merged) — documented in ADR-0011. Wave/cluster/zone picking out of scope (backlog PHASE-13).
+- Removal strategy computed in-memory over candidate balances (FIFO by receipt occurred_at, FEFO by expiry); fine for current scale.
+
+**Quality Gate (PHASE-07):** PASSED — FIFO/FEFO correct & separate from valuation; expired/quarantined/blocked never shipped; serial completeness + expiry gates; partial/short pick + backorders + gated substitution; dispatch idempotent + reversible; scoping; build clean; suite green.
+
+**Next:** PHASE-08 Returns, Quality & Traceability (only on explicit instruction).
+
+---
+
+## Session 007 — 2026-07-16 — PHASE-06 Internal Operations
+
+**Goal:** Build internal warehouse operations (relocation, transfer, reservation, blocking, scrap, counts, adjustments, replenishment, negative-stock policy), all posting through the movement engine.
+
+**Produced**
+- `InternalOperations.Domain` (new module + slnx/csproj wiring): `RelocationTask`, `WarehouseTransfer`(+lines, state machine), `StockAdjustment`(+lines), `ScrapOrder`, `StockCount`(+lines, cycle+physical unified), `ReplenishmentTask`, enums.
+- Persistence: `InternalOperationsService` (relocation, transfer ship/receive with transit-loss, adjustment/count posting via signed-delta Adjust/Issue, scrap, status changes, replenishment, reversals — atomic + idempotent through the engine) + `InternalOperationsConfigurations` + DbSets + migration `InternalOperations` (9 tables + 2 warehouse columns).
+- `Warehouse` gained `AllowNegativeStock` + `ApprovalThresholdQty`. `PostMovementCommand` gained optional `AllowNegative`; engine threads it through issue/move/adjust and maps the DB non-negative CHECK violation to a clean `inventory.negative_stock_forbidden`.
+- Api: `InternalOperationsEndpoints` (`/api/v1/internal/*`) + DI. 20 permissions. SoD → 403 and approval-required → 409 mapping added to `InventoryProblem`.
+- Tests: `InternalOperationsServiceTests` (12) + `InternalOpsApiTests` (2) + harness helpers (`InternalOps`, `AddWarehouseAsync`, `AddLocationAsync`, `ReceiveAsync`, `SetWarehousePolicyAsync`). ADR-0010; KI-005.
+
+**Commands run + results**
+- `dotnet build -warnaserror` → **succeeded, 0 warnings, 0 errors**.
+- `dotnet ef migrations add InternalOperations_20260716` → succeeded; verified 9 tables + `allow_negative_stock` / `approval_threshold_qty` on `warehouses`.
+- Ran all 3 test projects via MTP → **102 passed, 3 skipped (Docker), 0 failed** (unit 19, arch 6, integration 80 = 77 pass + 3 skip).
+
+**Decisions / notes**
+- Discovered the engine's `Adjust` path is increase-only (rejects `Quantity <= 0`); routed decreases through `Issue` (`PostSignedDeltaAsync`). Two initial test failures came from this + a negative-count assertion; both fixed.
+- **Maintainer decision** (asked mid-session): keep the PHASE-04 DB non-negative floor; defer negative-balance persistence (KI-005). App-layer policy + permission + endpoint ship; engine returns a clean error at the DB floor.
+- Deviations from the PHASE-06 table list (no status_changes/allocations/approvals/replenishment-rules tables; unified counts) — documented in ADR-0010.
+
+**Quality Gate (PHASE-06):** PASSED — engine-only posting, transfer state machine + partial/transit-loss, approvals + SoD, negative-stock default enforced (override deferred), count variance, idempotency + reversal, scoping; build clean; suite green.
+
+**Next:** PHASE-07 Outbound, Picking, Packing & Shipping (only on explicit instruction).
+
+---
+
 ## Session 006 — 2026-07-16 — PHASE-05 Inbound & Putaway
 
 **Goal:** Build receiving + putaway, posting entirely through the movement engine.

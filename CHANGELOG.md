@@ -5,6 +5,94 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com/). Dates ar
 
 ## [Unreleased]
 
+### PHASE-10 — API Hardening & Release Candidate — 2026-07-16
+
+Hardening/review/documentation pass turning the platform into a release candidate. Build clean (0 warnings); 147 tests pass, 3 Docker-gated skips.
+
+**Added**
+- Cross-phase RC hardening tests (`ReleaseCandidateHardeningTests`): after a mix of inbound/internal/outbound operations the balance projection **reconciles with the immutable ledger (zero drift)** and every balance holds its bucket invariant; a ledger **rebuild** reproduces the projection exactly.
+- `docs/SECURITY_REVIEW_RESULTS.md` — OWASP API Security Top 10 (2023) walkthrough mapping each risk (API1–API10) to the platform's controls; no unresolved high/critical at the code/design layer.
+- `docs/PERF_BASELINE.md` — hot paths, existing index coverage, SLO targets, and measure-before-changing optimisation candidates.
+- `docs/RUNBOOK.md` — deploy (migration as a controlled step), inventory recovery (reconcile→rebuild), outbox dead-letter replay, webhook secret rotation, backup/restore drill.
+- `docs/RELEASE_NOTES_RC.md` — RC summary (PHASES 01–10), known limitations, and the RC tag command.
+- `docs/API_REFERENCE.md` — endpoint index; OpenAPI 3.1 (`/openapi/v1.json`) is the single source of truth.
+
+**Reviewed (no changes needed)**
+- Index coverage across modules is already appropriate (ledger `(org,item,occurred_at)`/`(document_type,document_id)`/lot/serial, StockKey unique, lot expiry) — no speculative indexes added.
+- API consistency: `/api/v1` versioning, Problem Details everywhere, pagination caps, Idempotency-Key on sensitive ops, per-endpoint permissions — consistent; no unintended breaking changes.
+
+**Runtime-gated (Docker/staging, verified in CI — not run locally)**
+- Load & failure/resilience tests, backup/restore drill, live migration-apply timing, distributed rate limiter, resilient integration HTTP client. RC tagging is a maintainer release action.
+
+### PHASE-09 — Replenishment, Reporting & Integrations — 2026-07-16
+
+Reorder rules + suggestion engine, read-only reporting/KPIs reconciling with the ledger, and the outbox + signed-webhook integration path. Build clean (0 warnings); 145 tests pass, 3 Docker-gated skips.
+
+**Added**
+- `Replenishment` module: `ReorderRule` (min/max, safety stock, reorder point, reorder qty, lead time) per item/warehouse.
+- `Integrations` module: `OutboxMessage` (at-least-once, dead-lettered after the attempt cap), `WebhookSubscription`, `WebhookDelivery`.
+- `ReplenishmentService`: **recommendation-only** suggestions — replenishment when `available ≤ reorderPoint`, transfer/rebalance surplus→deficit. Never creates a PO or moves stock. Supersedes the PHASE-06 basic min-threshold generator.
+- `ReportingService`: read-only stock card (ledger + reconciled on-hand), movements/receipts/issues, below-min, and a dashboard summary — org-scoped, capped, computed over the immutable ledger and balance projection.
+- `IntegrationsService`: webhook subscriptions (SSRF-guarded on create), outbox enqueue, and `DispatchPendingAsync` (one HMAC-SHA256-signed delivery per matching active subscription, idempotent).
+- `WebhookSigner` (HMAC-SHA256 over `{timestamp}.{body}`, constant-time verify, replay window) and `OutboundUrlGuard` (SSRF: rejects loopback/private/link-local incl. the cloud metadata endpoint) in BuildingBlocks.
+- Endpoints `/api/v1/replenishment/*`, `/api/v1/reports/*`, `/api/v1/dashboard/summary`, `/api/v1/exports` (CSV-injection-safe), `/api/v1/integrations/webhooks/*`, `/api/v1/integrations/outbox/dispatch` — permission-guarded, org/warehouse-scoped.
+- 6 permissions; EF migration `ReplenishmentIntegrations` (4 tables). ADR-0013.
+- Tests: reorder suggestion at/below ROP (not above), transfer suggestion, tenant isolation, stock-card reconciles with the ledger, below-min report, HMAC sign/verify + tamper/replay rejection, SSRF allow/reject matrix, outbox dispatch producing a signed delivery + idempotent re-dispatch.
+
+**Deviations (see ADR-0013 / STATE.yaml)**
+- Suggestions/reports computed on demand (no suggestion/report-definition tables); exports synchronous; hosted background workers (outbox dispatch loop, webhook HTTP delivery, export job runner) and the generalized import framework are runtime-gated/deferred.
+
+### PHASE-08 — Returns, Quality & Traceability — 2026-07-16
+
+Returns, quality inspection/disposition, and traceability — all posting through the movement engine, with trace computed over the immutable ledger. Build clean (0 warnings); 127 tests pass, 3 Docker-gated skips.
+
+**Added**
+- `Returns` module: `ReturnOrder` (+ lines; Customer/Internal/Supplier; Draft→Received→Dispositioned→Reversed/Cancelled), `Rma`.
+- `Quality` module: `QualityOrder` (Open→Sampled→Inspected→Accepted/Rejected), `SamplingPlan` (sample size + acceptance number), `ReworkOrder`.
+- `ReturnsService` (in `Persistence`): receiving posts `Receipt` + `Quarantine` (returned stock lands Quarantined pending inspection); disposition posts through the engine — restock = `ReleaseQuarantine`, scrap / return-to-supplier = `ReleaseQuarantine` + `Issue`, rework = create a `ReworkOrder`, quarantine = no-op; reversal is append-only and preserves the trace chain.
+- `QualityService` (in `Persistence`): sampling plan → inspect → accept (release to Available, gated by defects ≤ acceptance number) / reject (keep quarantined); quarantine release; rework completion; and **ledger-derived traceability** — backward trace (receipt origin), forward trace (dispatch destinations), read-only recall simulation (downstream shipments + remaining on-hand), and near-expiry/expired controls.
+- Endpoints `/api/v1/returns/*` and `/api/v1/quality/*`: returns (list/create/get/receive/disposition/reverse + RMAs), quality orders (list/create/sample/inspect/accept/reject), sampling-plans, quarantine release, rework (create/complete), trace (backward/forward), recall-simulations, expiry — permission-guarded, warehouse-scoped, Idempotency-Key on receive/disposition/release.
+- Serial return safety reuses the engine's serial-receive guard (a never-shipped serial cannot be restocked). 10 permissions; EF migration `ReturnsQuality` (6 tables). ADR-0012.
+- Tests: return→quarantine→restock/scrap disposition, quality accept/reject with acceptance criteria, rework release, backward trace, forward trace + recall simulation (read-only), expiry window, serial return guard + re-entry, return reversal preserving trace chain, tenant isolation, plus API permission/scope gates.
+
+**Deviations (see ADR-0012 / STATE.yaml)**
+- Traceability computed over the ledger (no trace table); disposition on the return line, inspection/acceptance folded into the quality order/sampling plan, recall read-only inline — no dispositions/inspections/acceptance/recall tables.
+
+### PHASE-07 — Outbound, Picking, Packing & Shipping — 2026-07-16
+
+The outbound flow, posting entirely through the movement engine. Build clean (0 warnings); 114 tests pass, 3 Docker-gated skips.
+
+**Added**
+- `Outbound` module: `IssueOrder` (+ lines; InternalConsumption/Project/Department/TransferShipment; Draft→Allocated→Picked→Packed→Staged→Dispatched→Reversed/Cancelled), `Allocation` (the pick unit), `Backorder`, `Package` (+ contents), `Dispatch` (+ lines, embedded proof of delivery).
+- `OutboundService` (in `Persistence`): allocation by **removal strategy** (FIFO by receipt time / FEFO by lot expiry, excluding expired/quarantined/blocked stock), picking (full/partial/short with backorders), substitution, packing, staging, dispatch and reversal — every stock change through `MovementEngine`. Dispatch = release the reservation then `Issue` (`DocumentType="Dispatch"`), atomic + idempotent; reversal re-credits.
+- Guards: serial completeness (dispatch blocked until every serial-tracked allocation is picked with a valid serial) and expired-stock block; transfer-shipment orders do not double-issue (the PHASE-06 transfer owns the issue).
+- Endpoints `/api/v1/outbound/*`: issue-orders (list/create/get/allocate/cancel/stage + line substitute), pick-tasks (list/pick), backorders (list/release), packages (create/get), dispatches (create/get/document/reverse/proof-of-delivery) — permission-guarded, warehouse-scoped, Idempotency-Key on pick/dispatch.
+- 9 outbound permissions; EF migration `Outbound` (8 tables). ADR-0011.
+- Tests: FEFO/FIFO selection, expired-stock exclusion + backorder, short pick + backorder, dispatch idempotency + reversal, serial completeness block/pass, substitution-after-allocation block, backorder release, transfer-shipment no-double-issue, tenant isolation, plus API permission/scope gates.
+
+**Deviations (see ADR-0011 / STATE.yaml)**
+- Allocation is the pick unit (no pick-task tables); substitution recorded on the line (no substitutions table); PoD embedded on dispatches; shipments/dispatches merged; wave/cluster/zone picking out of scope (backlog PHASE-13).
+
+### PHASE-06 — Internal Operations — 2026-07-16
+
+Stock movement and control inside and between warehouses, all posting through the movement engine. Build clean (0 warnings); 102 tests pass, 3 Docker-gated skips.
+
+**Added**
+- `InternalOperations` module: `RelocationTask`, `WarehouseTransfer` (+ lines; Requested→Approved→InTransit→Received/Cancelled state machine), `StockAdjustment` (+ lines; approval + SoD), `ScrapOrder` (approval + SoD), `StockCount` (+ lines; unified cycle count & physical inventory with a `CountKind` discriminator + freeze), `ReplenishmentTask`.
+- `InternalOperationsService` (in `Persistence`): orchestrates relocation (`Move`), multi-step transfer (ship=`Issue`, receive=`Receipt`, partial + transit-loss), adjustment/count posting (signed delta → `Adjust` for increase, `Issue` for decrease), scrap (`Issue`), status changes (block/unblock/quarantine), and basic replenishment — every stock change through `MovementEngine`, multi-step postings atomic + idempotent.
+- Endpoints `/api/v1/internal/*`: relocations, transfers (approve/post/receive/cancel), reservations (create/release), stock (block/unblock/status-change), scrap (create/approve/reverse), adjustments (create/approve/post/reverse), cycle-counts & physical-inventories (create/freeze/count/post), replenishment-tasks (list/generate/complete), and a warehouse-policies endpoint — permission-guarded, warehouse-scoped, Idempotency-Key on posting ops.
+- Approvals with **segregation of duties** (approver ≠ requester → 403) gated by a per-warehouse quantity threshold (`Warehouse.ApprovalThresholdQty`); approval required above threshold → 409.
+- Negative-stock policy captured (`Warehouse.AllowNegativeStock` + `internal.negativestock.manage` + policy endpoint); the engine honours it but the PHASE-04 DB non-negative floor still blocks persistence, returning a clean `inventory.negative_stock_forbidden` (deferred — KI-005).
+- 20 internal-operations permissions; EF migration `InternalOperations` (9 tables + 2 warehouse columns). ADR-0010.
+- Tests: relocation move/idempotency/reversal; transfer ship→partial-receive→transit-loss; SoD (domain + HTTP 403); adjustment approval-threshold + variance posting; negative-stock (default + policy path); scrap post + reversal; cycle-count variance; block/unblock; replenishment generate + complete; tenant isolation.
+
+**Changed**
+- `MovementEngine.CommitAsync` now maps the `ck_stock_balances_non_negative` DB violation to a clean `inventory.negative_stock_forbidden` result instead of surfacing a `DbUpdateException`.
+- `PostMovementCommand` gains an optional `AllowNegative` flag (default false), threaded into the engine's issue/move/adjust balance checks.
+
+**Deviations (see ADR-0010 / STATE.yaml)**
+- No `status_changes`/`allocations`/`approvals`/replenishment-rules tables (ledger + document fields + reservation reuse cover them); cycle count and physical inventory share one `stock_counts` aggregate; negative-balance persistence deferred (KI-005).
+
 ### PHASE-05 — Inbound & Putaway — 2026-07-16
 
 Receiving and putaway, posting entirely through the movement engine. Build clean (0 warnings); 88 tests pass, 3 Docker-gated skips.
