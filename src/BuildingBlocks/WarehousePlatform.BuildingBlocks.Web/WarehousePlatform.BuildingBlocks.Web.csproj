@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\WarehousePlatform.BuildingBlocks.Application\WarehousePlatform.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\WarehousePlatform.BuildingBlocks.Domain\WarehousePlatform.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+</Project>

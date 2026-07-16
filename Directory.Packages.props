@@ -44,6 +44,10 @@
     <PackageVersion Include="xunit.v3.mtp-v2" Version="3.2.2" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.9" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.13.0" />
+    <!-- Real relational DB for functional tests without Docker (ADR-0002 allows SQLite for tests). -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.10" />
+    <!-- Transitively pin the native SQLite lib above the vulnerable 2.1.11 (NU1903 / GHSA-2m69-gcr7-jv3q). -->
+    <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.12" />
   </ItemGroup>
   <!-- Architecture rules (Domain purity, no generic repository) are enforced by reflection-based
        tests in WarehousePlatform.ArchitectureTests — no extra dependency. See docs/TEST_STRATEGY.md. -->

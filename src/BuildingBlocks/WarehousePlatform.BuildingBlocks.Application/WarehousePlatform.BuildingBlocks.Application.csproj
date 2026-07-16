@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Application-layer abstractions (pure): current-user, tenant context, permission catalog.
+       No ASP.NET / EF here; ASP.NET authorization plumbing lives in BuildingBlocks.Web. -->
+  <ItemGroup>
+    <ProjectReference Include="..\WarehousePlatform.BuildingBlocks.Domain\WarehousePlatform.BuildingBlocks.Domain.csproj" />
+  </ItemGroup>
+</Project>

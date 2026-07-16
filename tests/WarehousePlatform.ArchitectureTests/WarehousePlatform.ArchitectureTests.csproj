@@ -1,25 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <TestingPlatformDotnetTestSupport>true</TestingPlatformDotnetTestSupport>
   </PropertyGroup>
-
   <ItemGroup>
     <PackageReference Include="xunit.v3.mtp-v2" />
   </ItemGroup>
-
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\WarehousePlatform.BuildingBlocks.Domain\WarehousePlatform.BuildingBlocks.Domain.csproj" />
-    <ProjectReference Include="..\..\src\BuildingBlocks\WarehousePlatform.BuildingBlocks.Infrastructure\WarehousePlatform.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\WarehousePlatform.BuildingBlocks.Application\WarehousePlatform.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\WarehousePlatform.BuildingBlocks.Web\WarehousePlatform.BuildingBlocks.Web.csproj" />
+    <ProjectReference Include="..\..\src\Persistence\WarehousePlatform.Persistence\WarehousePlatform.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Bootstrap\WarehousePlatform.Api\WarehousePlatform.Api.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inventory\WarehousePlatform.Modules.Inventory.Domain\WarehousePlatform.Modules.Inventory.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\IdentityAccess\WarehousePlatform.Modules.IdentityAccess.Domain\WarehousePlatform.Modules.IdentityAccess.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Organizations\WarehousePlatform.Modules.Organizations.Domain\WarehousePlatform.Modules.Organizations.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Audit\WarehousePlatform.Modules.Audit.Domain\WarehousePlatform.Modules.Audit.Domain.csproj" />
   </ItemGroup>
-
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
-
 </Project>

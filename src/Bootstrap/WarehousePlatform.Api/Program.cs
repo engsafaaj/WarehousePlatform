@@ -1,22 +1,33 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using WarehousePlatform.Api.Endpoints;
 using WarehousePlatform.Api.HealthChecks;
 using WarehousePlatform.BuildingBlocks.Domain;
 using WarehousePlatform.BuildingBlocks.Infrastructure;
+using WarehousePlatform.BuildingBlocks.Web;
+using WarehousePlatform.Persistence;
 using WarehousePlatform.ServiceDefaults;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+    options.CustomizeProblemDetails = context =>
+    {
+        context.ProblemDetails.Extensions["correlationId"] = context.HttpContext.Items[CorrelationIdMiddleware.ItemKey];
+        context.ProblemDetails.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
+    });
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IClock, UtcClock>();
 
-// Provider-neutral usage; PostgreSQL is the primary provider (ADR-0002).
+// Persistence — PostgreSQL is the primary provider (ADR-0002).
 var connectionString = builder.Configuration.GetConnectionString("warehouse")
     ?? "Host=localhost;Database=warehouse;Username=postgres";
-builder.Services.AddDbContext<PlatformDbContext>(options => options.UseNpgsql(connectionString));
+builder.Services.AddDbContext<WarehouseDbContext>(options => options.UseNpgsql(connectionString));
+
+// Authentication, authorization, tenant context, security middleware, rate limiting.
+builder.AddWarehouseSecurity();
 
 builder.Services.AddHealthChecks()
     .AddCheck<DbReadyHealthCheck>("database", tags: ["ready"]);
@@ -24,32 +35,38 @@ builder.Services.AddHealthChecks()
 var app = builder.Build();
 
 app.UseExceptionHandler();
-app.UseStatusCodePages();
+app.UseWarehouseSecurity();
 
-// Correlation id: honour an inbound X-Correlation-ID or mint one; echo it and scope logs by it.
-app.Use(async (context, next) =>
+app.MapOpenApi().AllowAnonymous(); // serves /openapi/v1.json (OpenAPI 3.1)
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
+app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") }).AllowAnonymous();
+
+app.MapGet("/api/v1/ping", (IClock clock) => Results.Ok(new PingResponse("ok", clock.UtcNow))).AllowAnonymous();
+
+app.MapMeEndpoints();
+app.MapOrganizationEndpoints();
+app.MapIdentityEndpoints();
+
+// Dev convenience only: best-effort migrate + seed when a database is actually reachable.
+// Production applies migrations and seeds as controlled deploy steps (see AGENTS.md / DevOps docs).
+if (app.Environment.IsDevelopment())
 {
-    const string header = "X-Correlation-ID";
-    var correlationId = context.Request.Headers.TryGetValue(header, out var incoming)
-        && !string.IsNullOrWhiteSpace(incoming)
-        ? incoming.ToString()
-        : Guid.NewGuid().ToString("N");
-
-    context.Response.Headers[header] = correlationId;
-    var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Request");
-    using (logger.BeginScope(new Dictionary<string, object> { ["CorrelationId"] = correlationId }))
+    using var scope = app.Services.CreateScope();
+    var db = scope.ServiceProvider.GetRequiredService<WarehouseDbContext>();
+    try
     {
-        await next(context);
+        if (await db.Database.CanConnectAsync())
+        {
+            await db.Database.MigrateAsync();
+            await DatabaseSeeder.SeedPermissionCatalogAsync(db);
+        }
     }
-});
-
-app.MapOpenApi(); // serves /openapi/v1.json (OpenAPI 3.1)
-
-app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
-
-var v1 = app.MapGroup("/api/v1");
-v1.MapGet("/ping", (IClock clock) => Results.Ok(new PingResponse("ok", clock.UtcNow)));
+    catch (Exception ex)
+    {
+        app.Logger.LogWarning(ex, "Startup migrate/seed skipped (database unavailable).");
+    }
+}
 
 app.Run();
 

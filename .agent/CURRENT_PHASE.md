@@ -1,36 +1,30 @@
 # Current Phase
 
-## PHASE-01 — Solution Bootstrap — **COMPLETE (with Docker caveats)**
+## PHASE-02 — Identity, Organizations & Security Foundation — **COMPLETE (with Docker caveats)**
 
-A compiling, runnable, tested skeleton now exists.
+The anonymous skeleton is now a secured, multi-tenant platform.
 
 ### What was built
-- **Solution + 10 projects** under `src/` and `tests/`:
-  - `src/BuildingBlocks/*.Domain` (Entity, AggregateRoot, ValueObject, Result/Error, IClock, Money, Quantity)
-  - `src/BuildingBlocks/*.Infrastructure` (PlatformDbContext, PlatformMeta baseline, UtcClock, design-time factory, baseline migration)
-  - `src/Bootstrap/*.ServiceDefaults` (OpenTelemetry logs/metrics/traces)
-  - `src/Bootstrap/*.Api` (ASP.NET Core 10: `/api/v1/ping`, `/health/live`, `/health/ready`, in-box OpenAPI 3.1, ProblemDetails, correlation id)
-  - `src/Modules/Inventory/*` reference module (Domain + Contracts, empty of logic — the shape for PHASE-04)
-  - `tests/*` UnitTests, ArchitectureTests (reflection-based), IntegrationTests (WebApplicationFactory + Testcontainers)
-- **Central Package Management**, analyzers, `.editorconfig`, warnings-as-errors — all enforced.
-- **EF Core 10 + Npgsql** baseline migration `platform_meta`; idempotent SQL script verified.
-- **CI** at `.github/workflows/ci.yml` (restore → build -warnaserror → run each test project).
+- **Modules**: IdentityAccess (User, Role, Permission, RolePermission, UserRole, UserWarehouseAccess, ServiceClient), Organizations (Organization), Audit (AuditLogEntry) — plus `BuildingBlocks.Application` (ICurrentUser, ITenantContext, Permissions catalog, DefaultRoles), `BuildingBlocks.Web` (auth, authorization, middleware), and `WarehousePlatform.Persistence` (`WarehouseDbContext`).
+- **Authentication**: JWT resource-server validation (issuer/audience/signature/expiry/nbf, bounded skew, **alg=none rejected**), OIDC-configurable (`Jwt:Authority`/`Jwt:Audience`).
+- **Authorization**: permission-based via a dynamic `perm:<permission>` policy provider; platform-admin bypass; warehouse-scoped access via `ICurrentUser.CanAccessWarehouse`; fallback policy requires an authenticated user (every endpoint is guarded or explicitly anonymous).
+- **Tenant isolation**: EF global query filter on `OrganizationId` applied to all `ITenantOwned` entities from `ITenantContext`; client-supplied ids never trusted.
+- **Audit**: immutable, insert-only `audit_log` written in the same transaction as the change it records.
+- **Cross-cutting**: security headers, per-principal fixed-window rate limiting (429 + Retry-After), Problem Details (RFC 9457) with correlation id + code, correlation-id middleware.
+- **Endpoints** (all permission-guarded): `/me`, `/permissions`, `/audit`, `/organizations` (GET/POST), `/users` (GET/GET{id}/POST/POST roles/PUT warehouse-access), `/roles` (GET/POST), `/service-clients` (GET/POST), `/warehouses/{id}/access-check`.
+- **DB**: new EF migration for 9 snake_case tables; idempotent permission-catalog seeding; default system roles seeded per new organization.
 
 ### Evidence
 - `dotnet build -warnaserror` → **0 warnings, 0 errors**.
-- Tests → **18 passed, 1 skipped, 0 failed** (unit 11, architecture 3, integration 4 + 1 skipped).
+- Tests → **41 passed, 1 skipped, 0 failed** (unit 11, architecture 6, integration 24 + 1 Docker-gated skip). Covers: authn hardening (expired/wrong-aud/bad-sig/alg-none), function-level authz (403), warehouse scope (403), tenant isolation (Org A ≠ Org B, forged id ignored), mass assignment, audit written + immutable, rate limit (429), endpoint-authz convention, `OrganizationId ⇒ ITenantOwned` convention, security headers.
 
-### Quality Gate — PASSED except two Docker-gated items
-- [x] Build clean with warnings-as-errors.
-- [x] Architecture boundary tests pass (Domain purity, no generic repository).
-- [~] Migration-from-empty-DB: DDL verified via idempotent script; **live-apply test SKIPPED locally (no Docker)** — runs on CI.
-- [x] OpenAPI 3.1 served; no deprecated OpenAPI APIs (verified by test).
-- [x] No secrets committed (NU1903 vulnerable transitive resolved); CI defined.
-- [ ] Aspire AppHost + dashboard: **deferred** (Docker unavailable; dev-orchestration only, not a runtime dependency).
+### Quality Gate — PASSED except Docker-gated items
+- [x] JWT validation hardened (alg-none rejected). [x] Every business endpoint has function-level authz. [x] Tenant + warehouse scope enforced centrally, proven by isolation tests. [x] Audit immutable + populated. [x] Problem Details + correlation id + security headers + rate limiting active. [x] No secrets; build clean; suite green.
+- [~] Live migration-apply on real Postgres: DDL verified via idempotent script; Testcontainers test **skipped locally (no Docker)** — runs on CI.
 
-Deviations recorded in [STATE.yaml](STATE.yaml) and [KNOWN_ISSUES.md](../docs/KNOWN_ISSUES.md).
+Deviations recorded in [STATE.yaml](STATE.yaml), [ADR-0006](../docs/decisions/ADR-0006-tenancy-persistence-audit.md), [KNOWN_ISSUES.md](../docs/KNOWN_ISSUES.md).
 
 ---
 
-## Next phase: PHASE-02 — Identity, Organizations & Security Foundation (NOT started)
-Do not begin without an explicit instruction. Plan: [docs/phases/PHASE-02.md](../docs/phases/PHASE-02.md). First actions in [.agent/NEXT_ACTIONS.md](NEXT_ACTIONS.md).
+## Next phase: PHASE-03 — Catalog & Warehouse Topology (NOT started)
+Do not begin without an explicit instruction. Plan: [docs/phases/PHASE-03.md](../docs/phases/PHASE-03.md). First actions in [.agent/NEXT_ACTIONS.md](NEXT_ACTIONS.md).

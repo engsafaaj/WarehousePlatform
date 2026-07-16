@@ -4,6 +4,34 @@ Append one entry per session. Newest first. Record exact commands and their resu
 
 ---
 
+## Session 003 — 2026-07-16 — PHASE-02 Identity, Organizations & Security
+
+**Goal:** Turn the skeleton into a secured, multi-tenant platform.
+
+**Produced**
+- New projects: `BuildingBlocks.Application`, `BuildingBlocks.Web`, `Modules.IdentityAccess.Domain`, `Modules.Organizations.Domain`, `Modules.Audit.Domain`, `WarehousePlatform.Persistence`.
+- Retired the PHASE-01 throwaway `PlatformDbContext`/`platform_meta`; introduced `WarehouseDbContext` (tenant global filter, snake_case, concurrency token, in-transaction immutable audit).
+- JWT resource-server auth, permission-based authz (dynamic `perm:` policy provider), warehouse scope, security headers, per-principal rate limiting, Problem Details + correlation id, ADR-0006.
+- 11 endpoints; EF migration `Security_IdentityOrganizationsAudit` (9 tables).
+- Test suite: authn hardening, authz 403, warehouse scope, tenant isolation, mass assignment, audit written+immutable, rate limit, conventions (SQLite in-memory + minted test JWTs).
+
+**Commands run + results**
+- `dotnet build -warnaserror` → **succeeded, 0 warnings, 0 errors**.
+- `dotnet ef migrations add Security_IdentityOrganizationsAudit_20260716` → succeeded; `migrations script --idempotent` → 9 snake_case tables verified.
+- Ran all 3 test projects via MTP → **41 passed, 1 skipped (Docker), 0 failed** (unit 11, arch 6, integration 24 + 1 skip).
+
+**Decisions / deviations**
+- ADR-0006: shared-DB tenant filter, single DbContext composition, flat permissions, immutable audit.
+- Pinned `Microsoft.OpenApi` 2.11.0 and `SQLitePCLRaw.lib.e_sqlite3` 2.1.12 to clear NU1903.
+- Disabled CA1711/CA1848 (with CA1716); SQLite-only DateTimeOffset ordering converter (test provider).
+- Deferred: direct user permission grants, service-client secret rotation, user PATCH, org GET/PATCH.
+
+**Quality Gate:** PASSED except the Docker-gated live-migration test (skipped locally; runs on CI).
+
+**Next:** PHASE-03 Catalog & Warehouse Topology (only on explicit instruction).
+
+---
+
 ## Session 002 — 2026-07-16 — PHASE-01 Solution Bootstrap
 
 **Goal:** Build the compiling, runnable, tested skeleton.

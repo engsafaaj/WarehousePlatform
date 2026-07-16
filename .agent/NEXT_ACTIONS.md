@@ -1,24 +1,24 @@
 # Next Actions
 
-Immediate, ordered next steps. This is **PHASE-02** — do not start without an explicit instruction.
+Immediate, ordered next steps. This is **PHASE-03** — do not start without an explicit instruction.
 
-## Carry-over from PHASE-01 (small, do opportunistically)
-- **Aspire AppHost**: add `src/Bootstrap/WarehousePlatform.AppHost` (Aspire 13.x) orchestrating Postgres + the API + otel dashboard, once a Docker-capable environment is available. It is dev-orchestration only (not a runtime dependency), so it did not block PHASE-01.
-- **Verify the Docker-gated test on CI**: confirm `DatabaseMigrationTests` actually runs (not skips) on GitHub Actions, proving migration-from-empty-DB against real Postgres.
+## Carry-over (small, do opportunistically)
+- **Aspire AppHost** (Docker env): orchestrate Postgres + Keycloak + API + otel dashboard; verify the Docker-gated `DatabaseMigrationTests` actually runs on CI.
+- **Deferred from PHASE-02**: direct per-user permission grants (roles-only today), service-client secret **rotation** endpoint, user PATCH (activate/deactivate) endpoint, organization GET-by-id/PATCH endpoints. Add when needed or in a hardening pass.
+- **Keycloak dev realm**: document/scaffold a realm + client + test users so `/me` can be exercised end-to-end against a real IdP (token-claim mapping: `org_id`, `permission`, `platform_admin`, `warehouse_access`).
 
-## PHASE-02 — Identity, Organizations & Security Foundation
-1. **Organizations module**: Organization aggregate + warehouse-scope model; OrganizationId as the tenant boundary (shared-DB row scoping per ADR-0003/data-arch).
-2. **AuthN**: wire `Microsoft.AspNetCore.Authentication.JwtBearer` as a resource server validating an external OIDC provider (Keycloak in dev). Authorization Code + PKCE for user apps, Client Credentials for S2S. No token issuance built here.
-3. **AuthZ**: permission-based + policy-based authorization; Organization scope + Warehouse scope handlers; never trust client-supplied Org/Warehouse IDs. Seed the initial role→permission matrix from [docs/PERMISSIONS_MATRIX.md](../docs/PERMISSIONS_MATRIX.md).
-4. **Audit foundation**: tamper-evident audit log entity/service, separate from application log.
-5. **Hardening**: security headers middleware, rate limiting, ProblemDetails error-code catalog wiring, correlation-id already in place.
-6. **Tests (with the code)**: authorization tests + tenant-isolation tests (org A cannot see org B; warehouse A cannot see warehouse B) — these are mandatory scenarios S13/S14.
+## PHASE-03 — Catalog & Warehouse Topology
+1. **Catalog module**: Item/SKU, categories, multiple barcodes, UOM + conversions (prevent circular/illogical), packaging levels. Tracking flags (serial/lot/expiry) — **correctable only before movements exist**, controlled migration after.
+2. **Warehouses module**: Site → Warehouse → Zone → Aisle → Rack → Level → Bin/Location, docks, staging/quarantine/damaged areas; location attributes (type, capacity, allowed items, pick/putaway flags, barcode).
+3. **Reason codes** catalog.
+4. All entities `ITenantOwned` (inherit tenant isolation automatically); permission-guarded CRUD (add `catalog.*`, `warehouse.*` permissions to `Permissions`).
+5. Initial import/export (CSV) for items and locations.
+6. OpenAPI documented; tests with the code (incl. tenant-isolation on the new entities via the existing convention test).
 
-## Pending decisions to resolve when relevant
+## Pending decisions
 - Client SDK generator: Kiota vs NSwag (ADR before PHASE-11).
-- Self-hosted OIDC issuance via OpenIddict — only if a self-issuing requirement appears.
-- Tenant isolation strategy refinement — only if SaaS multi-tenancy is pursued.
+- Self-hosted OIDC issuance via OpenIddict — only if required.
 
 ## Reminders
 - One phase per session. Tests with code. Quality Gate before advancing.
-- Run tests with `dotnet run --project <test-project>` (MTP). Update all memory files + CHANGELOG at session end.
+- New tenant entity? Implement `ITenantOwned` (the convention test enforces it). Run tests with `dotnet run --project <test-project>`. Update all memory files + CHANGELOG at session end.

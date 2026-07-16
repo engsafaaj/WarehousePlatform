@@ -25,6 +25,7 @@ A professional, API-First warehouse & inventory platform. The API is the single 
 - 0003 External OIDC + ASP.NET Core JWT resource server (Keycloak dev; OpenIddict if self-issuing; **no Duende**). Self-issuing sub-decision pending.
 - 0004 Immutable Inventory Ledger + Stock Balance projection. **The critical one.**
 - 0005 URL versioning `/api/v1`; OpenAPI 3.1 as contract.
+- 0006 Tenancy (shared-DB `OrganizationId` global filter), single `WarehouseDbContext`, flat permission model, immutable audit.
 
 ## What must not be broken
 The domain rules above; the API/security/database rules in [AGENTS.md](../AGENTS.md); one-phase-per-session; no secrets in repo; tests written with code; Quality Gate before advancing.
@@ -33,19 +34,24 @@ The domain rules above; the API/security/database rules in [AGENTS.md](../AGENTS
 .NET SDK 10.0.301 / C# 14 / ASP.NET Core 10 (in-box OpenAPI 3.1) / EF Core 10 / PostgreSQL 18 / Aspire 13.x (dev only) / OpenTelemetry 1.16 / xUnit v3 + Testcontainers + ArchUnitNET. Clients: WPF, MAUI (Android/iOS/MacCatalyst/Windows), Blazor Web App (BFF). Details: [docs/research/TECH_STACK_VERIFICATION.md](../docs/research/TECH_STACK_VERIFICATION.md).
 
 ## Current phase
-**PHASE-01 — Solution Bootstrap: COMPLETE (with Docker caveats).** Compiling, runnable skeleton: 10 projects, ASP.NET Core 10 API (`/api/v1/ping`, `/health/live`, `/health/ready`, in-box OpenAPI 3.1, ProblemDetails, correlation id), EF Core 10 + Npgsql baseline migration, OpenTelemetry, Central Package Management, warnings-as-errors, CI. Next: PHASE-02.
+**PHASE-02 — Identity, Organizations & Security: COMPLETE (with Docker caveats).** JWT resource-server auth (hardened; alg=none rejected), permission-based authorization (dynamic `perm:<x>` policies), warehouse-scoped access, central tenant isolation (EF global query filter on `OrganizationId` for every `ITenantOwned` entity), immutable audit trail (in-transaction), security headers, per-principal rate limiting, Problem Details + correlation ids. Modules: IdentityAccess, Organizations, Audit + BuildingBlocks.Application/Web + Persistence (`WarehouseDbContext`). Next: PHASE-03.
+
+## Key rules added this phase (do not break)
+- Tenant isolation is central: implement `ITenantOwned` on any tenant entity → it's auto-filtered. Never trust client-supplied org/warehouse ids. See [ADR-0006](../docs/decisions/ADR-0006-tenancy-persistence-audit.md).
+- One app `DbContext` (`WarehouseDbContext`) in `WarehousePlatform.Persistence`; domains stay persistence-free.
+- Audit log is insert-only (SaveChanges throws on modify/delete). Every business endpoint has an explicit permission policy (fallback policy requires auth).
 
 ## Build status
 `dotnet build -warnaserror` → succeeded, **0 warnings, 0 errors**.
 
 ## Test status
-xUnit v3 (Microsoft Testing Platform). **18 passed, 1 skipped, 0 failed** (19 total). The 1 skip is the Testcontainers migration test — Docker is unavailable locally (runs on CI). Run tests with `dotnet run --project <test-project>` (solution-level `dotnet test` mis-discovers under MTP).
+xUnit v3 (Microsoft Testing Platform). **41 passed, 1 skipped, 0 failed** (42 total: unit 11, architecture 6, integration 24 + 1 Docker-gated skip). Run tests with `dotnet run --project <test-project>` (solution-level `dotnet test` mis-discovers under MTP).
 
-## PHASE-01 deviations (see STATE.yaml)
-Architecture tests use reflection (ArchUnitNET isn't published on NuGet under that id); Aspire AppHost deferred (Docker-only, dev-orchestration); only the reference Inventory module exists (other modules added per their phase).
+## Deviations (see STATE.yaml)
+Architecture tests use reflection (ArchUnitNET not on NuGet); Aspire AppHost + live migration test deferred to Docker/CI; SQLite is the functional-test DB (no Docker); single DbContext composition (ADR-0006); direct user permission grants + service-client secret rotation deferred.
 
 ## Top risks
 Ledger/balance divergence; concurrency bugs on reservation/picking; idempotency gaps causing double movements; tenant data leakage; scope creep/over-engineering; solo-maintainer bus factor. Full register: [docs/RISKS.md](../docs/RISKS.md).
 
 ## Next step
-Begin **PHASE-02 — Identity, Organizations & Security Foundation** (only on explicit instruction). See [.agent/NEXT_ACTIONS.md](NEXT_ACTIONS.md) and [docs/phases/PHASE-02.md](../docs/phases/PHASE-02.md).
+Begin **PHASE-03 — Catalog & Warehouse Topology** (only on explicit instruction). See [.agent/NEXT_ACTIONS.md](NEXT_ACTIONS.md) and [docs/phases/PHASE-03.md](../docs/phases/PHASE-03.md).

@@ -1,14 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-
+  <!-- Foundational infrastructure with no persistence framework. The application DbContext,
+       configurations, and migrations live in WarehousePlatform.Persistence. -->
   <ItemGroup>
     <ProjectReference Include="..\WarehousePlatform.BuildingBlocks.Domain\WarehousePlatform.BuildingBlocks.Domain.csproj" />
   </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
-  </ItemGroup>
-
 </Project>

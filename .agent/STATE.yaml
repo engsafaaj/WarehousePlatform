@@ -7,20 +7,20 @@ project:
   database: postgresql-18-primary; sqlserver-2025-optional
 
 status:
-  current_phase: PHASE-01
+  current_phase: PHASE-02
   current_phase_status: complete-with-docker-caveats
-  last_completed_phase: PHASE-01
+  last_completed_phase: PHASE-02
   last_updated_utc: 2026-07-16T00:00:00Z
   last_session_summary: >
-    Bootstrapped the solution: 10 projects (BuildingBlocks.Domain/Infrastructure,
-    ServiceDefaults, Api, one reference Inventory module = Domain+Contracts, and 3 test
-    projects). ASP.NET Core 10 API with /api/v1/ping, /health/live, /health/ready,
-    in-box OpenAPI 3.1, ProblemDetails, correlation-id middleware. EF Core 10 + Npgsql
-    baseline migration (platform_meta) verified via idempotent SQL script. OpenTelemetry
-    wired in ServiceDefaults. Central Package Management + analyzers + warnings-as-errors
-    enforced. Build clean (0 warnings). Tests 18 passed / 1 skipped (Docker) / 0 failed.
-    Deviations: architecture tests use reflection (ArchUnitNET not published on NuGet);
-    Aspire AppHost deferred (Docker unavailable here, dev-orchestration only).
+    Identity, Organizations & Security foundation. Added modules IdentityAccess,
+    Organizations, Audit (+ BuildingBlocks.Application/Web, Persistence). JWT resource-server
+    auth (issuer/audience/signature/expiry; alg=none rejected), permission-based authorization
+    with a dynamic policy provider, warehouse-scoped access, central tenant isolation via an EF
+    global query filter on OrganizationId, immutable audit trail written in-transaction,
+    security headers, per-principal rate limiting, Problem Details + correlation ids. 11 endpoints
+    (/me, permissions, audit, organizations, users, roles, service-clients, warehouse-access,
+    warehouse access-check). New EF migration for 9 tables (snake_case) verified via SQL script.
+    Build clean (0 warnings). Tests 41 passed / 1 skipped (Docker) / 0 failed.
 
 build:
   status: succeeded
@@ -33,28 +33,30 @@ tests:
   status: passed
   runner: xunit-v3-on-microsoft-testing-platform
   command: dotnet run --project <test-project>   # solution-level `dotnet test` mis-discovers under MTP
-  total: 19
-  passed: 18
+  total: 42
+  passed: 41
   failed: 0
   skipped: 1   # DatabaseMigrationTests — Docker/Testcontainers unavailable on this machine
+  breakdown: "unit 11, architecture 6, integration 24 (+1 skipped)"
   last_run_utc: 2026-07-16T00:00:00Z
 
 quality:
   warnings: 0
-  known_issues: 3   # MTP dotnet-test discovery; Docker-gated migration test; Aspire AppHost deferred
-  security_findings: 0   # NU1903 (Microsoft.OpenApi 2.0.0) resolved by pinning 2.11.0
+  known_issues: 4
+  security_findings: 0   # NU1903 (Microsoft.OpenApi, SQLitePCLRaw) resolved by pinning patched versions
 
 work:
   completed:
     - PHASE-00 project brain, research, planning docs, ADRs, phase plans, prompts
     - PHASE-01 solution bootstrap (build+tests green; migration verified; CI defined)
+    - PHASE-02 identity/orgs/security (auth, tenant isolation, permissions, audit; tests green)
   in_progress: []
   blocked:
     - Live migration-apply test and Aspire AppHost run require Docker (absent locally; present in CI)
   next_actions:
-    - Begin PHASE-02 Identity, Organizations & Security Foundation (only on explicit instruction)
-    - External OIDC + JWT resource server, Organizations, roles/permissions, warehouse-scoped access
-    - Audit foundation, security headers, rate limiting, ProblemDetails codes, authz + tenant-isolation tests
+    - Begin PHASE-03 Catalog & Warehouse Topology (only on explicit instruction)
+    - Items, categories, barcodes, UOM & conversions, packaging, warehouses/zones/locations/docks, reason codes
+    - Import/export, permission-guarded CRUD, OpenAPI; tracking-flag lifecycle rule (correctable before movements)
 
 decisions:
   accepted_adrs:
@@ -63,11 +65,11 @@ decisions:
     - ADR-0003-authentication
     - ADR-0004-inventory-ledger
     - ADR-0005-api-versioning
+    - ADR-0006-tenancy-persistence-audit
   pending_adrs:
     - self-issuing-oidc (OpenIddict) — decide if/when self-hosted token issuance is required
     - client-sdk-generator (Kiota vs NSwag)
-    - tenant-isolation-strategy refinement (shared-db vs schema-per-org vs db-per-org) if SaaS is pursued
-  phase01_deviations:
-    - architecture-tests-use-reflection-instead-of-ArchUnitNET (package id not on NuGet)
-    - aspire-apphost-deferred (Docker unavailable locally; dev-orchestration only, not a runtime dep)
-    - 15-module-stubs-not-created (only reference Inventory module; others added per their phase)
+  phase02_deviations:
+    - single-WarehouseDbContext-composition-in-Persistence (not context-per-module) — see ADR-0006
+    - direct-permission-grants-to-users deferred (roles only for now); service-client secret rotation endpoint deferred
+    - SQLite used for functional tests (no Docker); DateTimeOffset ordering converter applied for SQLite only

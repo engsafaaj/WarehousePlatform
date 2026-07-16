@@ -1,0 +1,34 @@
+namespace WarehousePlatform.BuildingBlocks.Application;
+
+/// <summary>
+/// The default per-organization roles seeded on startup (idempotent). The full 14-role matrix in
+/// docs/PERMISSIONS_MATRIX.md is layered on as later phases add their permissions; these four are
+/// the security foundation. Platform Administrator is not an org role — it is a token claim.
+/// </summary>
+public static class DefaultRoles
+{
+    public const string OrganizationAdministrator = "Organization Administrator";
+    public const string WarehouseManager = "Warehouse Manager";
+    public const string Operator = "Operator";
+    public const string Viewer = "Viewer";
+
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> Definitions { get; } =
+        new Dictionary<string, IReadOnlyList<string>>
+        {
+            [OrganizationAdministrator] = Permissions.All,
+            [WarehouseManager] =
+            [
+                Permissions.OrganizationsRead, Permissions.UsersRead, Permissions.RolesRead,
+                Permissions.WarehouseAccessWrite, Permissions.AuditRead,
+            ],
+            [Operator] =
+            [
+                Permissions.OrganizationsRead, Permissions.UsersRead,
+            ],
+            [Viewer] =
+            [
+                Permissions.OrganizationsRead, Permissions.UsersRead, Permissions.RolesRead,
+                Permissions.AuditRead,
+            ],
+        };
+}

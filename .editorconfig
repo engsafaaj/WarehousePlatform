@@ -41,6 +41,10 @@ dotnet_naming_style.end_in_async.capitalization = pascal_case
 
 # CA1716: no VB in this stack — allow domain types like `Error` to keep their natural names.
 dotnet_diagnostic.CA1716.severity = none
+# CA1711: allow natural domain names that end in a framework-reserved suffix (Permission, etc.).
+dotnet_diagnostic.CA1711.severity = none
+# CA1848: LoggerMessage source-gen is for hot paths; not required for app/startup logging.
+dotnet_diagnostic.CA1848.severity = none
 
 # Domain guardrails are enforced by reflection-based architecture tests, not editorconfig.
 # See docs/TEST_STRATEGY.md and docs/ARCHITECTURE.md.

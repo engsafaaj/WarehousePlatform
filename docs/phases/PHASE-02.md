@@ -1,5 +1,7 @@
 # PHASE-02 — Identity, Organizations & Security Foundation
 
+> **STATUS: COMPLETE (with Docker caveats) — 2026-07-16.** Build clean (0 warnings); 41 tests pass, 1 Docker-gated skip. JWT auth (alg=none rejected), permission authorization, central tenant isolation (EF global filter), immutable audit, security headers, rate limiting, Problem Details all live and tested. Migration for 9 tables verified via idempotent SQL. Deviations: single `WarehouseDbContext` composition (ADR-0006); SQLite for functional tests (no Docker); live migration-apply test + Aspire/Keycloak deferred to Docker/CI; direct user permission grants, service-client rotation, user PATCH, org GET/PATCH deferred. See [.agent/CURRENT_PHASE.md](../../.agent/CURRENT_PHASE.md), [ADR-0006](../decisions/ADR-0006-tenancy-persistence-audit.md), [KNOWN_ISSUES.md](../KNOWN_ISSUES.md).
+
 ## 1. Phase name
 Identity, Organizations & Security Foundation.
 

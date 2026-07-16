@@ -1,11 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
-using WarehousePlatform.BuildingBlocks.Infrastructure;
+using WarehousePlatform.Persistence;
 
 namespace WarehousePlatform.Api.HealthChecks;
 
 /// <summary>Readiness probe: can we actually reach the database? Kept cheap (a connectivity check).</summary>
-public sealed class DbReadyHealthCheck(PlatformDbContext dbContext) : IHealthCheck
+public sealed class DbReadyHealthCheck(WarehouseDbContext dbContext) : IHealthCheck
 {
     public async Task<HealthCheckResult> CheckHealthAsync(
         HealthCheckContext context, CancellationToken cancellationToken = default)

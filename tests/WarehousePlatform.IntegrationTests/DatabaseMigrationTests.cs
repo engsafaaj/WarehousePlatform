@@ -1,12 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Testcontainers.PostgreSql;
-using WarehousePlatform.BuildingBlocks.Infrastructure;
+using WarehousePlatform.IntegrationTests.Support;
+using WarehousePlatform.Persistence;
 
 namespace WarehousePlatform.IntegrationTests;
 
 /// <summary>
-/// Proves the baseline migration applies to an EMPTY PostgreSQL database and the schema is usable.
-/// Requires Docker; when it is unavailable the test is skipped (not silently passed).
+/// Proves the migration applies to an EMPTY PostgreSQL database and the schema is usable.
+/// Requires Docker; when unavailable the test is skipped (not silently passed).
 /// </summary>
 public sealed class DatabaseMigrationTests : IAsyncLifetime
 {
@@ -36,7 +37,7 @@ public sealed class DatabaseMigrationTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Migration_applies_from_empty_database_and_table_is_queryable()
+    public async Task Migration_applies_from_empty_database_and_seeds_permission_catalog()
     {
         if (_postgres is null)
         {
@@ -44,15 +45,17 @@ public sealed class DatabaseMigrationTests : IAsyncLifetime
         }
         else
         {
-            var options = new DbContextOptionsBuilder<PlatformDbContext>()
+            var options = new DbContextOptionsBuilder<WarehouseDbContext>()
                 .UseNpgsql(_postgres.GetConnectionString())
                 .Options;
 
-            await using var db = new PlatformDbContext(options);
+            await using var db = TestStubs.NewContext(options);
             await db.Database.MigrateAsync();
+            await DatabaseSeeder.SeedPermissionCatalogAsync(db);
 
             Assert.True(await db.Database.CanConnectAsync());
-            Assert.Equal(0, await db.PlatformMeta.CountAsync());
+            Assert.Equal(0, await db.Organizations.CountAsync());
+            Assert.True(await db.Permissions.AnyAsync());
         }
     }
 }

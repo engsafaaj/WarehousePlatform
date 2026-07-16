@@ -5,13 +5,27 @@
     <Project Path="src/Bootstrap/WarehousePlatform.ServiceDefaults/WarehousePlatform.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/WarehousePlatform.BuildingBlocks.Application/WarehousePlatform.BuildingBlocks.Application.csproj" />
     <Project Path="src/BuildingBlocks/WarehousePlatform.BuildingBlocks.Domain/WarehousePlatform.BuildingBlocks.Domain.csproj" />
     <Project Path="src/BuildingBlocks/WarehousePlatform.BuildingBlocks.Infrastructure/WarehousePlatform.BuildingBlocks.Infrastructure.csproj" />
+    <Project Path="src/BuildingBlocks/WarehousePlatform.BuildingBlocks.Web/WarehousePlatform.BuildingBlocks.Web.csproj" />
   </Folder>
   <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Audit/">
+    <Project Path="src/Modules/Audit/WarehousePlatform.Modules.Audit.Domain/WarehousePlatform.Modules.Audit.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/IdentityAccess/">
+    <Project Path="src/Modules/IdentityAccess/WarehousePlatform.Modules.IdentityAccess.Domain/WarehousePlatform.Modules.IdentityAccess.Domain.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Inventory/">
     <Project Path="src/Modules/Inventory/WarehousePlatform.Modules.Inventory.Contracts/WarehousePlatform.Modules.Inventory.Contracts.csproj" />
     <Project Path="src/Modules/Inventory/WarehousePlatform.Modules.Inventory.Domain/WarehousePlatform.Modules.Inventory.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Organizations/">
+    <Project Path="src/Modules/Organizations/WarehousePlatform.Modules.Organizations.Domain/WarehousePlatform.Modules.Organizations.Domain.csproj" />
+  </Folder>
+  <Folder Name="/src/Persistence/">
+    <Project Path="src/Persistence/WarehousePlatform.Persistence/WarehousePlatform.Persistence.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WarehousePlatform.ArchitectureTests/WarehousePlatform.ArchitectureTests.csproj" />

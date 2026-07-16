@@ -1,13 +1,16 @@
 using System.Reflection;
 using WarehousePlatform.BuildingBlocks.Domain;
-using WarehousePlatform.BuildingBlocks.Infrastructure;
+using WarehousePlatform.Modules.Audit.Domain;
+using WarehousePlatform.Modules.IdentityAccess.Domain;
 using WarehousePlatform.Modules.Inventory.Domain;
+using WarehousePlatform.Modules.Organizations.Domain;
+using WarehousePlatform.Persistence;
 
 namespace WarehousePlatform.ArchitectureTests;
 
 /// <summary>
-/// Enforces the pinned architecture rules by reflection (no external arch-testing dependency):
-/// Domain layers stay free of infrastructure frameworks, and no generic repository abstraction leaks in.
+/// Enforces the pinned architecture rules by reflection: Domain layers stay free of infrastructure
+/// frameworks, and no generic repository abstraction leaks in.
 /// </summary>
 public class LayeringTests
 {
@@ -20,8 +23,11 @@ public class LayeringTests
 
     public static TheoryData<Assembly> DomainAssemblies =>
     [
-        typeof(Entity<>).Assembly,               // BuildingBlocks.Domain
-        typeof(InventoryDomainAssembly).Assembly, // Modules.Inventory.Domain
+        typeof(Entity<>).Assembly,                 // BuildingBlocks.Domain
+        typeof(InventoryDomainAssembly).Assembly,  // Inventory.Domain
+        typeof(User).Assembly,                     // IdentityAccess.Domain
+        typeof(Organization).Assembly,             // Organizations.Domain
+        typeof(AuditLogEntry).Assembly,            // Audit.Domain
     ];
 
     [Theory]
@@ -30,8 +36,7 @@ public class LayeringTests
     {
         var offenders = domainAssembly.GetReferencedAssemblies()
             .Select(a => a.Name ?? string.Empty)
-            .Where(name => ForbiddenInDomain.Any(f =>
-                name.StartsWith(f, StringComparison.Ordinal)))
+            .Where(name => ForbiddenInDomain.Any(f => name.StartsWith(f, StringComparison.Ordinal)))
             .ToList();
 
         Assert.True(offenders.Count == 0,
@@ -44,15 +49,16 @@ public class LayeringTests
         Assembly[] production =
         [
             typeof(Entity<>).Assembly,
-            typeof(PlatformDbContext).Assembly,
+            typeof(WarehouseDbContext).Assembly,
             typeof(Program).Assembly,
-            typeof(InventoryDomainAssembly).Assembly,
+            typeof(User).Assembly,
+            typeof(Organization).Assembly,
+            typeof(AuditLogEntry).Assembly,
         ];
 
         var offenders = production
             .SelectMany(a => a.GetTypes())
-            .Where(t => t.IsGenericTypeDefinition
-                && t.Name.StartsWith("IRepository", StringComparison.Ordinal))
+            .Where(t => t.IsGenericTypeDefinition && t.Name.StartsWith("IRepository", StringComparison.Ordinal))
             .Select(t => t.FullName!)
             .ToList();
 
