@@ -1,0 +1,12 @@
+# Staging override: build from source, relaxed restart. Rehearse the migration deploy step and
+# backup/restore drills here before production.
+#   docker compose -f docker-compose.yml -f docker-compose.staging.yml up -d --build
+
+services:
+  api:
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Staging
+
+  proxy:
+    restart: unless-stopped

@@ -28,26 +28,17 @@ public static class WebSecurityExtensions
 
         var authority = builder.Configuration["Jwt:Authority"];
         var audience = builder.Configuration["Jwt:Audience"];
+        var issuer = builder.Configuration["Jwt:Issuer"];
+        var signingKey = builder.Configuration["Jwt:SigningKey"];
 
         builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
             {
                 options.MapInboundClaims = false; // keep raw claim types (sub, permission, org_id...)
                 options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
-                if (!string.IsNullOrWhiteSpace(authority))
-                {
-                    options.Authority = authority;
-                }
 
-                if (!string.IsNullOrWhiteSpace(audience))
+                var parameters = new TokenValidationParameters
                 {
-                    options.Audience = audience;
-                }
-
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = !string.IsNullOrWhiteSpace(authority),
-                    ValidIssuer = authority,
                     ValidateAudience = !string.IsNullOrWhiteSpace(audience),
                     ValidAudience = audience,
                     ValidateLifetime = true,
@@ -56,6 +47,29 @@ public static class WebSecurityExtensions
                     RequireExpirationTime = true,
                     ClockSkew = TimeSpan.FromSeconds(30),
                 };
+
+                if (!string.IsNullOrWhiteSpace(signingKey))
+                {
+                    // Self-issued (symmetric HS256) mode — a pilot/standalone deployment without an
+                    // external IdP (ADR-0016). Tokens are signed with this shared secret. Precedence
+                    // over the authority so a configured key is unambiguous.
+                    parameters.IssuerSigningKey =
+                        new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(signingKey));
+                    parameters.ValidateIssuer = !string.IsNullOrWhiteSpace(issuer);
+                    parameters.ValidIssuer = issuer;
+                }
+                else
+                {
+                    // External OIDC (asymmetric / JWKS) mode — the API is a resource server (ADR-0003).
+                    if (!string.IsNullOrWhiteSpace(authority))
+                    {
+                        options.Authority = authority;
+                    }
+                    parameters.ValidateIssuer = !string.IsNullOrWhiteSpace(authority);
+                    parameters.ValidIssuer = authority;
+                }
+
+                options.TokenValidationParameters = parameters;
             });
 
         // Every endpoint requires an authenticated user unless it opts out with AllowAnonymous.

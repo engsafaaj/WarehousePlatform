@@ -4,6 +4,8 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <!-- SQL Server deploy target (ADR-0015): provider chosen at runtime via Database:Provider. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
   </ItemGroup>
 
   <ItemGroup>
@@ -13,6 +15,8 @@
     <ProjectReference Include="..\..\BuildingBlocks\WarehousePlatform.BuildingBlocks.Infrastructure\WarehousePlatform.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\WarehousePlatform.BuildingBlocks.Web\WarehousePlatform.BuildingBlocks.Web.csproj" />
     <ProjectReference Include="..\..\Persistence\WarehousePlatform.Persistence\WarehousePlatform.Persistence.csproj" />
+    <!-- Runtime load of the SQL Server migration set when Database:Provider=SqlServer (ADR-0015). -->
+    <ProjectReference Include="..\..\Persistence\WarehousePlatform.Persistence.SqlServer\WarehousePlatform.Persistence.SqlServer.csproj" />
     <ProjectReference Include="..\..\Modules\IdentityAccess\WarehousePlatform.Modules.IdentityAccess.Domain\WarehousePlatform.Modules.IdentityAccess.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Organizations\WarehousePlatform.Modules.Organizations.Domain\WarehousePlatform.Modules.Organizations.Domain.csproj" />
     <ProjectReference Include="..\..\Modules\Audit\WarehousePlatform.Modules.Audit.Domain\WarehousePlatform.Modules.Audit.Domain.csproj" />

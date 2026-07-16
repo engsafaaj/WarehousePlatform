@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="WarehousePlatform.BlazorApp/WarehousePlatform.BlazorApp.csproj" />
+  <Project Path="WarehousePlatform.Maui/WarehousePlatform.Maui.csproj" />
+  <Project Path="WarehousePlatform.Sdk.Tests/WarehousePlatform.Sdk.Tests.csproj" />
+  <Project Path="WarehousePlatform.Sdk/WarehousePlatform.Sdk.csproj" />
+  <Project Path="WarehousePlatform.Wpf/WarehousePlatform.Wpf.csproj" />
+</Solution>

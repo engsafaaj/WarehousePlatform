@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    WPF prototype (ADR-0014). MVVM, thin consumer of the generated SDK. Token is stored with Windows
+    DPAPI (per-user). OIDC Authorization Code + PKCE via the system browser + loopback redirect.
+    No inventory business logic here — the API is authoritative.
+  -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>WarehousePlatform.Wpf</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\WarehousePlatform.Sdk\WarehousePlatform.Sdk.csproj" />
+  </ItemGroup>
+
+</Project>

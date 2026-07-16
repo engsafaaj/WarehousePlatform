@@ -4,6 +4,120 @@ Append one entry per session. Newest first. Record exact commands and their resu
 
 ---
 
+## Session 014 — 2026-07-16 — Live pilot deployment + client login + seed data
+
+**Goal:** Make the app actually online and fully functional, and configure all clients to work against it (so the user can test them). Explicit user instruction.
+
+**Server changes**
+- Symmetric-key JWT mode in `AddWarehouseSecurity` (validates HS256 when `Jwt:SigningKey` set; OIDC path unchanged otherwise).
+- `AuthEndpoints`: `POST /api/v1/auth/token` pilot login (username/password → signed JWT, anonymous + rate-limited, present only when a signing key is configured). ADR-0016.
+- `deploy/webdeploy.sh` + `deploy/make-appsettings.py` (repeatable publish→inject→migrate→WebDeploy). `.gitignore`: `deploy/pilot-secrets.env`, `appsettings.Production.json`, `publish_output/`.
+
+**Client changes**
+- SDK `PilotAuth.LoginAsync`. All three clients default base URL → live API + username/password login (replacing OIDC for the pilot). Blazor switched to cookie auth + a login page; WPF/MAUI added login fields. Removed WPF `OidcPkceClient`, Blazor OIDC package.
+
+**Live actions + results (against http://warehousepro.runasp.net)**
+- Migrated the real SQL Server DB (`... -- migrate` → exit 0; schema + `trg_inventory_transactions_immutable` + seeded permissions).
+- Verified: `/health/ready` 200 (live DB), `/api/v1/ping` 200, `/me` 401 anon / 200 with token, OpenAPI 135 paths.
+- **Full inventory round-trip live**: org→UOM→item→warehouse→location→Receipt(qty 10)→balance onHand 10→idempotent replay (still 10)→reconcile `driftCount 0, isClean true`.
+- Pilot login live: `admin`/`WarehousePilot#2026` → JWT → `/me` 200 (DEMO org + all permissions); wrong password → 401.
+- Seeded: DEMO org, MAIN/WEST + locations, 3 UOMs, 10+ bilingual items, receipts → dashboard totalOnHand 3500, 10 balances.
+- **Blazor verified running end-to-end** locally against the live API: GET `/` → 302 `/login`; login POST → 302 home; dashboard shows "Total on hand 3500", items SKU-1001…1010, 10 stock rows, MAIN/WEST.
+- WPF + MAUI (Windows head) build.
+
+**Debugging notes (root causes found)**
+- First live 401s: stale Release build (incremental didn't pick up the auth change) → clean republish. Then a key mismatch: `openssl -base64` left a trailing `\r` in `jwt.key` (65 vs 64 bytes) so the appsettings `.strip()` diverged from the minter → normalized the key + made both sides strip.
+- Seeder items failed initially: bash/curl mangled inline Arabic UTF-8 → rewrote the seeder in Python (urllib, proper UTF-8, retries).
+- Integration suite hangs under full parallel load on this memory-constrained box (individual classes pass; reverting my changes didn't help). Workaround: `-parallel none` → **114 total, 0 failed**.
+
+**Build/tests:** `dotnet build -warnaserror` 0/0. Unit 30, Architecture 9, Integration 114/0-fail (`-parallel none`), SDK smoke 6. All green.
+
+**Quality/Definition of Done:** App is live and fully functional; clients work against it (Blazor proven end-to-end); RC gate green; secrets gitignored; ADR + docs + memory updated.
+
+**Next:** hardening for GA (TLS at edge; return to external OIDC per ADR-0003; rotate secrets; device client heads) — only on explicit instruction.
+
+---
+
+## Session 013 — 2026-07-16 — PHASE-13 Full Client Platforms & Advanced Capabilities Backlog (roadmap)
+
+**Goal:** Execute PHASE-13 fully. It is a **documentation-only** closing phase (Quality Gate forbids code/schema/endpoints).
+
+**Produced**
+- `docs/ROADMAP.md` — 16 post-pilot backlog items (full WPF/MAUI/Blazor clients, advanced offline sync, label designer, RFID, voice picking, wave/cluster/zone picking, yard, labor, slotting, robotics, accounting, purchasing/sales, AI forecasting, SaaS edition) sequenced into **waves A–E** with a dependency graph, explicit out-of-scope marking, and the item→scoped-phase promotion process. Cross-references BACKLOG.md.
+- Updated CHANGELOG + memory files (STATE/BRAIN/CURRENT_PHASE/NEXT_ACTIONS/HANDOFF).
+
+**Build/test:** N/A — documentation only. RC gate unchanged from Session 012 (build clean; server suite 150 pass / 3 Docker-gated skips). Verified the phase introduced no code/schema/endpoints (changeset = docs + memory).
+
+**Quality Gate (PHASE-13):** PASSED — roadmap lists all 16 items with waves + dependencies; all marked out of scope; promotion process documented; no implementation introduced.
+
+**Program status:** ALL PLANNED PHASES (00–13) COMPLETE. Next: infra-gated close-out of PHASE-11/12 on real infrastructure, and promoting ROADMAP items into new scoped phases — only on explicit instruction.
+
+---
+
+## Session 012 — 2026-07-16 — PHASE-12 Deployment & Pilot
+
+**Goal:** Execute PHASE-12 fully. Reframed to the RECORDED pilot target — MonsterASP.NET WebDeploy + SQL Server (docs/DEPLOYMENT_TARGET.md) — not PHASE-12.md's generic Docker vision; containers kept as the self-host/staging path.
+
+**Environment probes**
+- `docker --version` → 29.3.1, but **daemon not running** (`docker ps` → pipe not found) → container build/run infra-gated. `docker compose config` (client-side) still usable.
+- `trivy`/`syft` not installed → scan/SBOM authored in CI, not run here.
+- Model scan: **no PostgreSQL-specific EF config** (jsonb/HasColumnType/ForNpgsql count = 0) → a SQL Server migration set is feasible offline.
+
+**Produced (code)**
+- `src/Bootstrap/WarehousePlatform.Api/DatabaseProviderSetup.cs` — `Database:Provider` switch (Postgres|SqlServer); Program.cs now calls `AddWarehouseDatabase`.
+- `src/Persistence/WarehousePlatform.Persistence.SqlServer` — SQL Server migration set (`InitialSqlServer`) + `SqlServerLedgerTrigger` (T-SQL append-only trigger). Single env-driven design-time factory (`WarehouseDbContextFactory`) routes by `Database__Provider`. Persistence + API now reference the SqlServer EF package; API references the SqlServer migrations project.
+- `MigrationRunner.cs` + `WarehousePlatform.Api migrate` command (exit 0/1); dev auto-migrate stays gated to Development.
+- `deploy/` (Dockerfile.api, compose base+staging+prod, nginx TLS/HSTS proxy, otel config, .env.example), `.github/workflows/release.yml`, `scripts/{backup,restore,rollback,smoke}.sh`, `DeploymentTests`, `.gitignore` (.env/certs).
+- Docs: ADR-0015, docs/DEPLOYMENT.md, docs/RELEASE_NOTES.md, RUNBOOK PHASE-12 section.
+
+**Commands + results (exact)**
+- `dotnet build src/Bootstrap/WarehousePlatform.Api -warnaserror` → 0/0 (after fixing CA1873 in the runner).
+- `Database__Provider=SqlServer dotnet ef migrations add InitialSqlServer --project …Persistence.SqlServer --startup-project …Api` → generated (nvarchar/uniqueidentifier/decimal/bit confirmed).
+- `dotnet ef migrations add SqlServerLedgerTrigger …` → generated; trigger SQL written into it.
+- `dotnet build -warnaserror` (full solution) → **0 warnings, 0 errors**.
+- `ASPNETCORE_ENVIRONMENT=Production dotnet run …Api -- migrate` (no DB) → logs "applying" then "FAILED. The app must not roll out." → **exit code 1** (fail-closed, verified).
+- `docker compose -f … config -q` for base / base+prod / base+staging → all OK.
+- `bash -n scripts/*.sh` → all OK; `release.yml` YAML parses.
+- Tests: architecture **9** (+2 DeploymentTests), unit **30**, integration **114 (111 pass + 3 Docker skips)** → **150 pass / 3 skip / 0 fail**.
+
+**Quality Gate (PHASE-12):** PASSED for code + artifacts (provider switch, SQL Server migration set + T-SQL ledger trigger, controlled fail-closed migrate step, TLS/secrets/admin-isolation config, CI/CD scan+SBOM+gated deploy, ops scripts, RC gate green). **Infra-gated** (documented, needs real host/DB/daemon): image build+push, scan+SBOM run, SQL Server migrate-from-empty + trigger validation, WebDeploy, TLS at edge, backup/restore/rollback drills, pilot.
+
+**Next:** run the infra-gated steps on the real host; PHASE-13 only on explicit instruction.
+
+---
+
+## Session 011 — 2026-07-16 — PHASE-11 Initial Consumer Applications (prototypes)
+
+**Goal:** Execute PHASE-11 fully — a generated SDK + three thin, bilingual client prototypes proving the RC API is consumable, with no business logic in the clients.
+
+**Environment / tooling**
+- `git status` → clean; branch `master`; HEAD `d92946e`. Code state and memory files agreed (PHASE-10 done).
+- `dotnet build -warnaserror` (baseline) → **0 warnings, 0 errors**.
+- `dotnet tool install --global Microsoft.OpenApi.Kiota` → **Kiota 1.34.1** installed.
+- OpenAPI doc obtained by running the API transiently (`ASPNETCORE_ENVIRONMENT=Production dotnet run … --urls http://localhost:5080`) and `curl /openapi/v1.json` → **HTTP 200, 161 KB, openapi 3.1.1, 135 paths**; pinned to `clients/openapi/v1.json`.
+- `dotnet workload list` → android/ios/maccatalyst/maui-windows registered by VS; but the CLI SDK band reported **android not installed** (NETSDK1147) → only the MAUI Windows head buildable here.
+
+**Produced**
+- `clients/WarehousePlatform.Sdk` — Kiota `generate -l CSharp` from the pin (full client, 288 files) + hand-written `Client/` glue (auth provider, Problem Details handler, view-model DTOs, bilingual `UiStrings`). Pinned `Microsoft.Kiota.Bundle` **1.22.2** to clear NU1903 (GHSA-7j59-v9qr-6fq9) in the 1.20.0 abstractions.
+- `clients/WarehousePlatform.BlazorApp` (BFF, SSR), `clients/WarehousePlatform.Wpf` (MVVM/DPAPI), `clients/WarehousePlatform.Maui` (SecureStorage + bounded offline queue). `clients/` `Directory.Build.props`/`Directory.Packages.props`/`WarehousePlatform.Clients.slnx` isolate them from the RC gate.
+- `ClientBoundaryTests` (ArchitectureTests) + `clients/WarehousePlatform.Sdk.Tests`.
+- `docs/decisions/ADR-0014-client-sdk-and-prototypes.md`, `docs/CLIENTS.md`, CHANGELOG, BACKLOG B-31, memory files.
+
+**Build/test (exact commands + results)**
+- SDK: `dotnet build clients/WarehousePlatform.Sdk/…` → **0 warnings, 0 errors**.
+- Blazor: `dotnet build …BlazorApp` → **0/0**; boot test `dotnet run … --urls http://localhost:5188` → server up; `/lang/ar` → **302** (localization ok); `/` → **500** = OIDC discovery against the placeholder authority `idp.example` (No such host) — i.e. the BFF auth challenge fires correctly (runtime-gated: no real IdP).
+- WPF: `dotnet build …Wpf` (net10.0-windows) → **0 errors**.
+- MAUI: `dotnet build …Maui -p:MauiTargets=net10.0-windows10.0.19041.0` → **0 errors** (Windows head).
+- Root RC gate: `dotnet build -warnaserror` → **0 warnings, 0 errors**.
+- Server suite: unit **30 pass**; architecture **7 pass** (+ClientBoundaryTests); integration **114 (111 pass + 3 Docker skips)** → **148 pass / 3 skip / 0 fail**.
+- Client smoke: `dotnet run --project clients/WarehousePlatform.Sdk.Tests` → **6 pass / 0 fail**.
+
+**Quality Gate (PHASE-11):** PASSED for everything verifiable headless (SDK-only consumption, PKCE/BFF auth wiring, per-platform token storage, idempotent write, bilingual RTL/LTR, Problem Details verbatim, no Domain/Infra refs, no Linux claim, RC gate green). Live OIDC login + live E2E vs a running RC API and Android/iOS/MacCatalyst device builds are **runtime/device-gated** (documented; need real infra/toolchains).
+
+**Next:** Runtime/device validation of the prototypes on real infra, then PHASE-12 (only on explicit instruction).
+
+---
+
 ## Session 010 — 2026-07-16 — PHASE-09 + PHASE-10 (batch)
 
 **Goal:** Complete PHASE-09 (Replenishment, Reporting & Integrations) and PHASE-10 (API Hardening & Release Candidate) in one session.

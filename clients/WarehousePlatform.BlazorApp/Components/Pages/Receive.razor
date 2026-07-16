@@ -1,0 +1,105 @@
+@page "/receive"
+@attribute [Authorize]
+@using Microsoft.Kiota.Abstractions.Serialization
+@using WarehousePlatform.Sdk.Models
+@inject ApiClientProvider Api
+
+<h1>@UiStrings.Get("Receive")</h1>
+
+@if (_message is not null)
+{
+    <div class="ok">@_message</div>
+}
+@if (_error is not null)
+{
+    <div class="error">@_error</div>
+}
+
+<EditForm Model="Input" FormName="receive" OnValidSubmit="Submit">
+    <input type="hidden" name="Input.IdempotencyKey" value="@Input.IdempotencyKey" />
+    <div class="field">
+        <label>@UiStrings.Get("Warehouse")</label>
+        <InputText @bind-Value="Input.WarehouseId" />
+    </div>
+    <div class="field">
+        <label>@UiStrings.Get("Item")</label>
+        <InputText @bind-Value="Input.ItemId" placeholder="@UiStrings.Get("ScanOrType")" />
+    </div>
+    <div class="field">
+        <label>@UiStrings.Get("Location")</label>
+        <InputText @bind-Value="Input.LocationId" />
+    </div>
+    <div class="field">
+        <label>@UiStrings.Get("Quantity")</label>
+        <InputText @bind-Value="Input.Quantity" />
+    </div>
+    <button type="submit">@UiStrings.Get("Submit")</button>
+</EditForm>
+
+@code {
+    [SupplyParameterFromForm] private ReceiveModel Input { get; set; } = new();
+
+    private string? _message;
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        // Fresh idempotency key per rendered form; a browser resubmit reuses it, so the server
+        // dedupes the movement (AGENTS.md §7). No new key is minted on the POST render pass.
+        if (string.IsNullOrEmpty(Input.IdempotencyKey))
+            Input.IdempotencyKey = Guid.NewGuid().ToString();
+    }
+
+    private async Task Submit()
+    {
+        _message = _error = null;
+        if (!Guid.TryParse(Input.WarehouseId, out var warehouseId) ||
+            !Guid.TryParse(Input.ItemId, out var itemId) ||
+            !decimal.TryParse(Input.Quantity, out var qty))
+        {
+            _error = "Enter valid Warehouse/Item GUIDs and a numeric quantity.";
+            return;
+        }
+        Guid.TryParse(Input.LocationId, out var locationId);
+
+        var body = new CreateReceiptRequest
+        {
+            WarehouseId = warehouseId,
+            ReceivingLocationId = locationId == Guid.Empty ? null : locationId,
+            Lines =
+            [
+                new CreateReceiptLine { ItemId = itemId, Quantity = new UntypedDouble((double)qty) }
+            ]
+        };
+
+        try
+        {
+            var client = Api.Create();
+            var created = await client.Api.V1.Inbound.Receipts.PostAsync(body, rc =>
+                rc.Headers.Add("Idempotency-Key", Input.IdempotencyKey!));
+            var receipt = await ApiReads.ReadAsync<CreatedRef>(created);
+
+            if (receipt is not null)
+            {
+                // Finalize (post) the receipt — the actual stock movement. Same idempotency scope.
+                await client.Api.V1.Inbound.Receipts[receipt.Id].PostPath.PostAsync(rc =>
+                    rc.Headers.Add("Idempotency-Key", Input.IdempotencyKey + ":post"));
+            }
+            _message = UiStrings.Get("ReceivePosted");
+        }
+        catch (WarehouseApiException ex)
+        {
+            _error = ex.IsAuthFailure ? UiStrings.Get("NotAuthorized") : ex.Message;
+        }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+
+    private sealed class ReceiveModel
+    {
+        public string? WarehouseId { get; set; }
+        public string? ItemId { get; set; }
+        public string? LocationId { get; set; }
+        public string? Quantity { get; set; }
+        public string? IdempotencyKey { get; set; }
+    }
+}

@@ -1,0 +1,42 @@
+@page "/warehouses"
+@attribute [Authorize]
+@using WarehousePlatform.Sdk.Models
+@inject ApiClientProvider Api
+
+<h1>@UiStrings.Get("Warehouses")</h1>
+
+@if (_error is not null)
+{
+    <div class="error">@_error</div>
+}
+else if (_rows is null)
+{
+    <p>…</p>
+}
+else
+{
+    <table>
+        <thead><tr><th>@UiStrings.Get("Sku")</th><th>@UiStrings.Get("Name")</th><th>@UiStrings.Get("Status")</th></tr></thead>
+        <tbody>
+            @foreach (var w in _rows)
+            {
+                <tr><td>@w.Code</td><td>@w.Name</td><td>@(w.IsActive == true ? "✓" : "—")</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<WarehouseResponse>? _rows;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _rows = await Api.Create().Api.V1.Warehouses.GetAsync() ?? [];
+        }
+        catch (WarehouseApiException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+}

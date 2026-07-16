@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Shared API SDK for all client prototypes. The Generated/ folder is produced by Kiota from the
+    pinned contract clients/openapi/v1.json (ADR-0014); regenerate with clients/regen-sdk.ps1.
+    Do not hand-edit Generated/. The Client/ folder holds the small hand-written glue
+    (auth provider + Problem Details helper) that Kiota does not generate.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Kiota.Bundle" />
+    <!-- Explicit so the vulnerable 1.20.0 can never be pulled transitively (NU1903). -->
+    <PackageReference Include="Microsoft.Kiota.Abstractions" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,33 @@
+:root { --fg: #1a1a1a; --muted: #666; --line: #ddd; --accent: #0b5; --err: #c00; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Segoe UI", Tahoma, sans-serif; color: var(--fg); }
+.page { display: flex; flex-direction: column; min-height: 100vh; }
+.topbar { display: flex; align-items: center; gap: 1rem; padding: .6rem 1rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.brand { font-weight: 700; }
+.spacer { flex: 1; }
+.nav { display: flex; gap: .75rem; }
+.nav a { text-decoration: none; color: var(--fg); }
+.nav a.active { color: var(--accent); font-weight: 600; }
+.content { padding: 1rem; flex: 1; }
+.footnote { padding: .5rem 1rem; color: var(--muted); border-top: 1px solid var(--line); font-size: .8rem; }
+.tiles { display: flex; flex-wrap: wrap; gap: 1rem; }
+.tile { border: 1px solid var(--line); border-radius: 8px; padding: 1rem; min-width: 9rem; }
+.tile .k { display: block; color: var(--muted); font-size: .85rem; }
+.tile .v { display: block; font-size: 1.6rem; font-weight: 700; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: start; padding: .4rem .6rem; border-bottom: 1px solid var(--line); }
+.searchbar, .field { margin-bottom: .75rem; display: flex; gap: .5rem; align-items: center; }
+.field label { min-width: 8rem; color: var(--muted); }
+input { padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; }
+button { padding: .35rem .8rem; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 6px; cursor: pointer; }
+.linkbtn { background: none; border: none; color: var(--fg); cursor: pointer; padding: 0; }
+.lang, .user { color: var(--muted); text-decoration: none; }
+.inline { display: inline; }
+.error { color: var(--err); padding: .5rem .75rem; border: 1px solid var(--err); border-radius: 6px; margin: .5rem 0; }
+.ok { color: var(--accent); padding: .5rem .75rem; border: 1px solid var(--accent); border-radius: 6px; margin: .5rem 0; }
+.login { max-width: 360px; margin: 8vh auto; padding: 2rem; border: 1px solid var(--line); border-radius: 10px; }
+.login h1 { font-size: 1.3rem; margin-top: 0; }
+.login .field { display: block; margin-bottom: .8rem; }
+.login .field label { display: block; color: var(--muted); margin-bottom: .2rem; }
+.login input { width: 100%; }
+.login button { width: 100%; margin-top: .4rem; }

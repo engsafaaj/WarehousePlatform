@@ -1,0 +1,25 @@
+# Production override: use the pushed image (not a local build), pin restart + resource limits.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+# Requires IMAGE_TAG (e.g. ghcr.io/<org>/warehouseplatform-api:1.0.0).
+
+services:
+  migrate:
+    build: !reset null
+    image: ${IMAGE_TAG:?set IMAGE_TAG}
+    restart: "no"
+
+  api:
+    build: !reset null
+    image: ${IMAGE_TAG:?set IMAGE_TAG}
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  proxy:
+    restart: always
+
+  otel-collector:
+    restart: always

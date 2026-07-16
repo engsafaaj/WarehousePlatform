@@ -372,4 +372,12 @@ constring.txt
 *-WebDeploy.publishSettings
 appsettings.*.Local.json
 appsettings.Secrets.json
+appsettings.Production.json
 secrets.json
+# Container/compose env files and TLS certs (PHASE-12) — keep the .env.example, ignore real ones.
+.env
+deploy/.env
+deploy/reverse-proxy/certs/
+# Live pilot secrets (signing key, pilot password) and the local publish folder — never commit.
+deploy/pilot-secrets.env
+publish_output/

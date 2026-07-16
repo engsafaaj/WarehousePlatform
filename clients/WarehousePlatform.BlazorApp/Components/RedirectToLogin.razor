@@ -1,0 +1,6 @@
+@inject NavigationManager Nav
+
+@code {
+    // SSR: bounce unauthenticated users to the username/password login page.
+    protected override void OnInitialized() => Nav.NavigateTo("/login", forceLoad: true);
+}

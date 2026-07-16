@@ -1,0 +1,15 @@
+@inject NavigationManager Nav
+
+<a class="lang" href="/lang/@_other?returnUrl=@_return">@UiStrings.Get("Language")</a>
+
+@code {
+    string _other = UiStrings.Arabic;
+    string _return = "/";
+
+    protected override void OnInitialized()
+    {
+        var cur = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+        _other = UiStrings.IsRtl(cur) ? UiStrings.English : UiStrings.Arabic;
+        _return = Uri.EscapeDataString(new Uri(Nav.Uri).PathAndQuery);
+    }
+}

@@ -1,0 +1,26 @@
+@page "/login"
+
+<div class="login">
+    <h1>@UiStrings.Get("AppTitle")</h1>
+    @if (Error is not null)
+    {
+        <div class="error">@UiStrings.Get("LoginFailed")</div>
+    }
+    <form method="post" action="/auth/login">
+        <AntiforgeryToken />
+        <div class="field">
+            <label>@UiStrings.Get("Username")</label>
+            <input name="username" value="admin" autocomplete="username" />
+        </div>
+        <div class="field">
+            <label>@UiStrings.Get("Password")</label>
+            <input name="password" type="password" autocomplete="current-password" />
+        </div>
+        <button type="submit">@UiStrings.Get("SignIn")</button>
+    </form>
+    <LanguageToggle />
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "error")] public string? Error { get; set; }
+}

@@ -1,0 +1,18 @@
+@{
+    var culture = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var dir = UiStrings.IsRtl(culture) ? "rtl" : "ltr";
+}
+<!DOCTYPE html>
+<html lang="@culture" dir="@dir">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <link rel="stylesheet" href="app.css" />
+    <title>@UiStrings.Get("AppTitle", culture)</title>
+    <HeadOutlet />
+</head>
+<body>
+    <Routes />
+</body>
+</html>

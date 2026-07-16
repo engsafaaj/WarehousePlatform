@@ -1,0 +1,31 @@
+# WarehousePlatform API — production runtime image (ADR-0015).
+# Aspire is dev orchestration only; THIS image is the production runtime. Multi-stage, non-root,
+# minimal. Migrations are a controlled step (`WarehousePlatform.Api migrate`), never run here.
+
+# ---- build ----
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Restore against the manifest first for layer caching.
+COPY *.slnx Directory.Build.props Directory.Packages.props global.json ./
+COPY src/ ./src/
+RUN dotnet restore src/Bootstrap/WarehousePlatform.Api/WarehousePlatform.Api.csproj
+
+RUN dotnet publish src/Bootstrap/WarehousePlatform.Api/WarehousePlatform.Api.csproj \
+    -c Release -o /app --no-restore
+
+# ---- runtime ----
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+
+# Run as the non-root user shipped in the base image.
+USER $APP_UID
+
+COPY --from=build /app ./
+
+# The app listens on 8080 (container port); TLS is terminated at the reverse proxy (ADR-0015).
+ENV ASPNETCORE_HTTP_PORTS=8080
+EXPOSE 8080
+
+# Orchestrator/proxy probe /health/ready (anonymous). See docker-compose healthcheck.
+ENTRYPOINT ["dotnet", "WarehousePlatform.Api.dll"]

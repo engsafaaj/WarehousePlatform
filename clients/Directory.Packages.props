@@ -1,0 +1,39 @@
+<Project>
+
+  <!--
+    Central package versions for the client prototypes only (nearest-wins; the repo-root
+    Directory.Packages.props does NOT apply here). Transitive pinning is OFF on purpose:
+    the MAUI/WindowsAppSDK/Blazor workload graphs bring hundreds of transitive packages and
+    pinning every one is pure friction for prototypes.
+  -->
+
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+
+  <ItemGroup Label="Kiota-generated SDK runtime (single bundle: abstractions + json/text serialization + HttpClient adapter)">
+    <!-- 1.22.2 is the latest 1.x, matching the kiota 1.34.1 generator. Bundle 1.20.0 pulled
+         Abstractions 1.20.0 which has a high-severity advisory (GHSA-7j59-v9qr-6fq9 / NU1903);
+         1.22.2 is past the fix. Abstractions pinned explicitly so the transitive can't regress. -->
+    <PackageVersion Include="Microsoft.Kiota.Bundle" Version="1.22.2" />
+    <PackageVersion Include="Microsoft.Kiota.Abstractions" Version="1.22.2" />
+  </ItemGroup>
+
+  <ItemGroup Label="Blazor BFF prototype">
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.9" />
+  </ItemGroup>
+
+  <ItemGroup Label="WPF prototype (DPAPI token storage)">
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup Label="MAUI prototype (controls come from the maui workload; this is the auth helper only)">
+    <PackageVersion Include="Microsoft.Maui.Controls" Version="10.0.20" />
+  </ItemGroup>
+
+  <ItemGroup Label="SDK smoke tests">
+    <PackageVersion Include="xunit.v3.mtp-v2" Version="3.2.2" />
+  </ItemGroup>
+
+</Project>

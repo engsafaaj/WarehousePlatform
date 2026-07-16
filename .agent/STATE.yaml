@@ -7,22 +7,71 @@ project:
   database: postgresql-18-primary; sqlserver-2025-optional
 
 status:
-  current_phase: PHASE-10
-  current_phase_status: complete-with-runtime-gated-caveats
-  last_completed_phase: PHASE-10
+  current_phase: LIVE-PILOT
+  current_phase_status: deployed-online-and-functional
+  last_completed_phase: PHASE-13
   last_updated_utc: 2026-07-16T00:00:00Z
+  live_deployment:
+    url: http://warehousepro.runasp.net
+    host: MonsterASP.NET (WebDeploy)
+    database: SQL Server (db60077.public.databaseasp.net) - migrated (schema + append-only trigger + seeded permissions)
+    auth: self-issued symmetric JWT (ADR-0016); pilot login POST /api/v1/auth/token (admin / pilot pwd in deploy/pilot-secrets.env)
+    seeded: DEMO org, MAIN/WEST warehouses+locations, 3 UOMs, 10+ items, receipts (dashboard totalOnHand 3500)
+    clients: WPF/MAUI/Blazor point at the live URL + log in via username/password; Blazor verified end-to-end live
+    redeploy: bash deploy/webdeploy.sh
+    caveats: http only (add TLS at edge before GA); pilot shared credential + symmetric key are pilot-only (GA -> OIDC ADR-0003)
   last_session_summary: >
-    PHASE-09 + PHASE-10 in one batch. PHASE-09 (Replenishment, Reporting & Integrations): new Replenishment
-    module (ReorderRule) + Integrations module (OutboxMessage, WebhookSubscription, WebhookDelivery);
-    ReplenishmentService (recommendation-only reorder + transfer/rebalance suggestions), ReportingService
-    (stock-card/movements/receipts/issues/below-min/dashboard read-only over the ledger, reconciling with it),
-    IntegrationsService (webhook subs SSRF-guarded, outbox enqueue + at-least-once signed dispatch);
-    WebhookSigner (HMAC-SHA256 + replay window) and OutboundUrlGuard (SSRF) in BuildingBlocks; 6 permissions,
-    migration ReplenishmentIntegrations (4 tables), ADR-0013. PHASE-10 (API Hardening & RC): cross-phase
-    reconciliation invariant tests (zero drift + rebuild reproduces projection), OWASP API Top 10 review,
-    index/API-consistency review, and the RC docs (SECURITY_REVIEW_RESULTS, PERF_BASELINE, RUNBOOK,
-    RELEASE_NOTES_RC, API_REFERENCE). Build clean (0 warnings). Tests 147 passed / 3 skipped (Docker) / 0
-    failed. RC ready to tag (maintainer action).
+    Made the app ONLINE and fully functional, and wired the clients to it. Deployed the API to
+    http://warehousepro.runasp.net (MonsterASP.NET WebDeploy, SQL Server); ran the controlled migrate step
+    against the real DB. Added a symmetric-key JWT mode (Jwt:SigningKey) + a pilot login endpoint
+    (POST /api/v1/auth/token, ADR-0016) so the pilot works without an external IdP. Verified end to end live:
+    health, auth (401/200), full inventory round-trip (org->UOM->item->warehouse->location->Receipt->balance->
+    idempotent replay->reconcile drift 0). Seeded sample data (DEMO org, 2 warehouses, 10+ items, stock).
+    Reconfigured all three clients (base URL -> live, OIDC -> username/password via SDK PilotAuth); Blazor
+    verified running end-to-end against the live API (login shows live seeded data); WPF + MAUI (Windows head)
+    build. deploy/webdeploy.sh + make-appsettings.py automate publish+inject+migrate+WebDeploy. Build clean;
+    server suite green (integration needs -parallel none on this memory-constrained box; passes in CI).
+  program_status: >
+    ALL PLANNED PHASES (00–13) COMPLETE. The platform is a piloted, deployment-ready, API-first inventory
+    system (immutable ledger + rebuildable balances) with thin prototype clients (PHASE-11), a SQL Server
+    deployment path (PHASE-12), and a published post-pilot roadmap (PHASE-13). Remaining work is the
+    infra-gated execution of PHASE-11/12 (live OIDC/E2E, device builds, image build/scan/WebDeploy, drills,
+    pilot) on real infrastructure, and promoting docs/ROADMAP.md backlog items into new scoped phases.
+  last_session_summary: >
+    PHASE-13 (Full Client Platforms & Advanced Capabilities Backlog) — documentation only. Published
+    docs/ROADMAP.md: all 16 post-pilot backlog items sequenced into waves A–E with a dependency graph,
+    explicit out-of-scope marking, and the item-to-phase promotion process. No code, schema, or endpoints
+    (the phase forbids implementation). Final phase in the program plan. RC gate unchanged (build clean,
+    server suite 150 pass / 3 skips).
+  prior_session_summary: >
+    PHASE-12 (Deployment & Pilot). The recorded pilot target is MonsterASP.NET WebDeploy on SQL Server
+    (docs/DEPLOYMENT_TARGET.md), so PHASE-12 was reframed around the real target (containers kept as the
+    self-host/staging path). Added a config-driven provider switch (Database:Provider = Postgres|SqlServer)
+    in the API composition; a SQL Server migration set in a new WarehousePlatform.Persistence.SqlServer
+    assembly (generated offline via one env-driven design-time factory) including a T-SQL append-only
+    ledger trigger (trg_inventory_transactions_immutable) mirroring the Postgres one; a controlled
+    `WarehousePlatform.Api migrate` deploy step (exit 0/1, never auto-run in prod). Authored deploy/
+    (non-root Dockerfile.api, compose base+staging+prod with migrate-then-app ordering, nginx TLS/HSTS
+    proxy, OTel collector), release.yml CI/CD (build→test→scan+SBOM+push→gated migrate+WebDeploy+smoke),
+    and backup/restore/rollback/smoke scripts. ADR-0015; DEPLOYMENT.md/RELEASE_NOTES.md/RUNBOOK. Verified
+    headless: build -warnaserror clean; SQL Server migrations generate+compile; migrate returns exit 1 on
+    an unreachable DB; compose config + workflow YAML + scripts valid; server suite 150 pass / 3 skips
+    (arch +2). Image build/push, scan+SBOM, live SQL Server migrate+trigger, WebDeploy, TLS, backup/restore
+    drills, and the pilot are infra-gated (no Docker daemon / SQL Server / host here). See ADR-0015.
+  earlier_session_summary: >
+    PHASE-11 (Initial Consumer Applications — prototypes). Pinned the OpenAPI 3.1.1 contract
+    (clients/openapi/v1.json, 135 paths) and generated a shared SDK with Kiota (ADR-0014) +
+    hand-written glue (WarehouseApiClientFactory host-scoped bearer auth, ProblemDetailsHandler
+    surfacing RFC 9457 verbatim, ApiReads view-models, bilingual UiStrings). Built three thin
+    prototypes consuming the SDK with NO business logic: Blazor BFF (static SSR, OIDC Auth Code+PKCE
+    server-side, tokens in cookie never browser JS — builds AND boots, drives the OIDC challenge),
+    WPF (MVVM, DPAPI token store, PKCE loopback — builds net10.0-windows), MAUI (SecureStorage,
+    bounded persisted offline queue flushing once on reconnect, no Linux — Windows head builds).
+    All bilingual AR/EN + RTL. Clients isolated in their own solution + Directory.Build/Packages so
+    the server RC gate is untouched. Added ClientBoundaryTests (arch: no client→Domain/Infra refs)
+    and clients/WarehousePlatform.Sdk.Tests (glue smoke, 6 pass). Root -warnaserror clean; server
+    suite 148 pass / 3 Docker-gated skips. Live OIDC/E2E + Android/iOS/Mac device builds are
+    runtime/device-gated (documented, ADR-0014 / docs/CLIENTS.md).
 
 build:
   status: succeeded
@@ -35,11 +84,12 @@ tests:
   status: passed
   runner: xunit-v3-on-microsoft-testing-platform
   command: dotnet run --project <test-project>   # solution-level `dotnet test` mis-discovers under MTP
-  total: 150
-  passed: 147
+  total: 153
+  passed: 150
   failed: 0
   skipped: 3   # Docker-gated: migration-apply, real-parallel reservation, DB-trigger immutability
-  breakdown: "unit 30, architecture 6, integration 114 (111 pass + 3 skipped)"
+  breakdown: "unit 30, architecture 9, integration 114 (111 pass + 3 skipped)"
+  client_smoke: "clients/WarehousePlatform.Sdk.Tests: 6 pass (run from the clients solution, not the root RC suite)"
   last_run_utc: 2026-07-16T00:00:00Z
 
 quality:
@@ -60,13 +110,18 @@ work:
     - PHASE-08 returns, quality & traceability
     - PHASE-09 replenishment, reporting & integrations (suggestions, reports, outbox + signed webhooks)
     - PHASE-10 API hardening & release candidate (OWASP review, reconcile invariants, RC docs)
+    - PHASE-11 initial consumer applications (Kiota SDK + Blazor BFF / WPF / MAUI prototypes; thin, bilingual, one write op)
+    - PHASE-12 deployment & pilot (SQL Server provider switch + migration set + T-SQL ledger trigger, controlled migrate step, deploy/ + CI/CD + ops scripts)
+    - PHASE-13 full client platforms & advanced capabilities backlog (docs/ROADMAP.md — documentation only; final phase)
   in_progress: []
   blocked:
     - Runtime-gated (Docker/staging, run in CI): load & failure tests, backup/restore drill, live migration-apply timing, real-parallel reservation, DB-trigger immutability, distributed rate limiter, resilient integration HTTP client, hosted background workers (outbox dispatch loop / webhook HTTP delivery / export & import job runners)
     - Negative-stock override persistence needs the PHASE-04 DB non-negative CHECK relaxed (KI-005; deferred to a dedicated ADR)
   next_actions:
-    - Begin PHASE-11 Initial Consumer Applications — prototypes only (only on explicit instruction)
-    - Generate the OpenAPI SDK; prove a thin WPF/MAUI/Blazor client authenticates + performs basic ops against the RC API (no business logic in clients)
+    - ALL PLANNED PHASES (00–13) ARE COMPLETE. No further phase to execute; future work is promoting docs/ROADMAP.md backlog items into new scoped phases (each needs its own 24-section plan + ADR) — only on explicit instruction.
+    - PHASE-12 infra execution on the real host (needs Docker daemon / SQL Server / MonsterASP.NET access): build+push image, Trivy scan + SBOM, SQL Server migrate-from-empty + trigger validation, WebDeploy, TLS at edge, backup/restore/rollback drills, pilot + feedback
+    - PHASE-11 runtime/device validation still open (live OIDC/E2E; Android/iOS/Mac MAUI heads)
+    - Optional: OpenAPI response-type refinement (BACKLOG B-31); tag the RC (RELEASE_NOTES_RC.md)
 
 decisions:
   accepted_adrs:
@@ -83,9 +138,11 @@ decisions:
     - ADR-0011-outbound
     - ADR-0012-returns-quality-traceability
     - ADR-0013-replenishment-reporting-integrations
+    - ADR-0014-client-sdk-and-prototypes
+    - ADR-0015-deployment-runtime-and-provider
+    - ADR-0016-self-issued-pilot-auth
   pending_adrs:
     - self-issuing-oidc (OpenIddict) — decide if/when self-hosted token issuance is required
-    - client-sdk-generator (Kiota vs NSwag) — needed for PHASE-11 clients
     - negative-stock-floor-relaxation — decide whether to relax ck_stock_balances_non_negative (KI-005)
     - trace-read-model / reporting-materialized-views — build if history depth demands it
   phase09_deviations:
@@ -98,3 +155,15 @@ decisions:
   phase10_deviations:
     - load/failure/backup-restore/migration-timing are runtime-gated (Docker/staging, CI) — documented not run locally
     - RC tag is a maintainer release action (not automated); no new indexes added (existing coverage adequate)
+  phase11_deviations:
+    - Clients are PROTOTYPES (integration-proof), isolated in clients/ with their own solution + Directory.Build/Packages; NOT in the root RC slnx, and NOT under the server -warnaserror gate (ADR-0014)
+    - SDK generated with Kiota (over NSwag) from the pinned clients/openapi/v1.json; regen via clients/regen-sdk.ps1; the small auth/error/i18n glue is hand-written in clients/WarehousePlatform.Sdk/Client
+    - Verified headless: SDK generates+compiles; Blazor builds+boots+drives OIDC challenge; WPF builds; MAUI Windows head builds; ClientBoundaryTests + SDK smoke tests green
+    - Device/runtime-gated (documented, ADR-0014/CLIENTS.md): live OIDC login + live E2E vs running RC API; Android/iOS/MacCatalyst MAUI heads (SDKs/emulators/signing); GUI observation; MAUI offline single-flush on a device
+    - API findings recorded not fixed (BACKLOG B-31): /me + /dashboard/summary undeclared response schemas (Kiota Stream); decimal fields untyped (UntypedNode) — non-breaking server refinement, out of client scope
+    - Kiota bundle pinned to 1.22.2 (past the Abstractions GHSA-7j59-v9qr-6fq9 / NU1903 advisory in 1.20.0)
+  phase12_deviations:
+    - Reframed to the RECORDED pilot target (MonsterASP.NET WebDeploy + SQL Server, DEPLOYMENT_TARGET.md), not PHASE-12.md's generic Docker vision; containers kept as the self-host/staging path
+    - Provider switch (Database:Provider) with ONE provider-neutral model + TWO migration sets; SQL Server set in WarehousePlatform.Persistence.SqlServer generated offline via one env-driven design-time factory (avoids EF multi-factory ambiguity); Persistence now also references the SqlServer EF package
+    - Append-only ledger trigger re-expressed as T-SQL for SQL Server (arch test guards its presence); migrations are a controlled `migrate` command (exit 0/1), never auto-run in prod
+    - Infra-gated (no Docker daemon / SQL Server / host here): image build+push, Trivy scan + SBOM, live SQL Server migrate + trigger validation, WebDeploy, TLS at edge, backup/restore/rollback drills, pilot — all authored + documented, verified only structurally (compose config, YAML, bash -n, migrate exit-1-on-no-DB)

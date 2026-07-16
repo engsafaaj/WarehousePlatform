@@ -71,6 +71,7 @@ Tier: **T1** (likely next after core), **T2** (future edition / on demand), **T3
 | B-28 | Full Blazor Web App (BFF, server-side tokens) | T1 | Prototype first | PHASE-13 | SDK, BFF pattern |
 | B-29 | Advanced offline sync for mobile (conflict resolution, queue) | T2 | Idempotent API enables basic offline; full sync engine is complex | Future | idempotency (PHASE-04/05) |
 | B-30 | Client automated test matrix (per-platform UI) | T2 | Server is the value; client UI automation deferred to full client build | PHASE-13 | full clients |
+| B-31 | OpenAPI response-type refinement (typed `/me` + `/dashboard/summary`; declared decimal formats) | T2 | Surfaced by PHASE-11 SDK generation: undeclared response schemas → `Stream`, decimal fields → `UntypedNode`. Non-breaking; touches many endpoints so out of PHASE-11 client scope | When SDK ergonomics warrant | ADR-0014 |
 
 ---
 

@@ -1,0 +1,34 @@
+# OpenTelemetry Collector — receives OTLP from the API (ServiceDefaults exports here) and forwards
+# to the chosen backend. Swap the exporter for your backend (Tempo/Jaeger/Prometheus/OTLP SaaS).
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  batch: {}
+  memory_limiter:
+    check_interval: 5s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+
+exporters:
+  # Placeholder: export to a downstream OTLP backend. Set OTEL_BACKEND_ENDPOINT at deploy time.
+  debug:
+    verbosity: normal
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [debug]

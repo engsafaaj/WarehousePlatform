@@ -1,0 +1,15 @@
+@inherits LayoutComponentBase
+
+<div class="page">
+    <header class="topbar">
+        <span class="brand">@UiStrings.Get("AppTitle")</span>
+        <NavMenu />
+        <span class="spacer"></span>
+        <LanguageToggle />
+        <AuthArea />
+    </header>
+    <main class="content">
+        @Body
+    </main>
+    <footer class="footnote">Prototype — API is the single source of truth (PHASE-11).</footer>
+</div>

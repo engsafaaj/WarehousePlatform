@@ -36,3 +36,13 @@ Single-instance rate limiting is active. Moving beyond one instance requires a *
 - Stock looks wrong → reconcile → rebuild (above); never edit the ledger.
 - Webhooks not delivering → check dead-letters + receiver health → replay.
 - DB unavailable → API returns 503 + Problem Details; no data corruption (ledger is transactional).
+
+## PHASE-12 deployment (see docs/DEPLOYMENT.md, ADR-0015)
+- **Provider**: `Database:Provider` = `Postgres` (primary/self-host) or `SqlServer` (pilot host). One build, two migration sets.
+- **Controlled migration step** (never auto-run in prod): backup first, then
+  `Database__Provider=<p> ConnectionStrings__warehouse=<secret> dotnet run --project src/Bootstrap/WarehousePlatform.Api -- migrate`
+  (exit 0 = ok, 1 = fail → do not roll out). Then smoke: `BASE_URL=<url> scripts/smoke.sh`.
+- **Ledger immutability on SQL Server**: enforced by `trg_inventory_transactions_immutable` (T-SQL) in the SqlServer migration set + the code guard (arch test asserts it).
+- **Backup / restore / rollback**: `scripts/backup.sh`, `scripts/restore.sh <file>` (then reconcile→rebuild, drift = 0), `PREVIOUS_TAG=<image> scripts/rollback.sh`.
+- **Self-host/staging**: `deploy/docker-compose*.yml` (migrate service gates the app; nginx does TLS/HSTS). Pilot: WebDeploy to MonsterASP.NET (`.github/workflows/release.yml`).
+- **TLS**: pilot URL is `http://` today — terminate TLS at the edge before production use.

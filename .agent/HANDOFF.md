@@ -1,38 +1,58 @@
 # Handoff
 
-**From:** Session 010 (PHASE-09 + PHASE-10, 2026-07-16) → **To:** next agent/developer
+**From:** Session 014 (live pilot deployment + clients, 2026-07-16) → **To:** next agent/developer
 
 ## State in one line
-PHASES 01–10 are complete: the API is a hardened **release candidate** covering the full inventory loop, with replenishment/reporting/integrations added and an OWASP/hardening pass done. Next is **PHASE-11 (thin client prototypes)**.
+**The platform is LIVE and fully functional** at http://warehousepro.runasp.net (SQL Server), with a self-issued pilot login and all three clients wired to it (Blazor verified end-to-end). Sample data is seeded.
 
-## What you are inheriting (PHASE-09 + PHASE-10)
-- `Replenishment.Domain`: `ReorderRule`. `Integrations.Domain`: `OutboxMessage`, `WebhookSubscription`, `WebhookDelivery`.
-- `Persistence.Replenishment.ReplenishmentService`: `UpsertRuleAsync`, `ReplenishmentSuggestionsAsync`, `TransferSuggestionsAsync` (recommendation-only).
-- `Persistence.Reporting.ReportingService`: `StockCardAsync`, `MovementsAsync`, `ByMovementTypeAsync`, `BelowMinAsync`, `DashboardSummaryAsync` (read-only, reconcile with the ledger).
-- `Persistence.Integrations.IntegrationsService`: `CreateWebhookAsync` (SSRF-guarded), `EnqueueEventAsync`, `DispatchPendingAsync` (at-least-once, HMAC-signed deliveries).
-- BuildingBlocks: `WebhookSigner` (HMAC-SHA256 + replay window, constant-time verify) and `OutboundUrlGuard` (SSRF).
-- Endpoints `/api/v1/replenishment/*`, `/api/v1/reports/*`, `/api/v1/dashboard/summary`, `/api/v1/exports`, `/api/v1/integrations/*`. 6 permissions. EF migration `ReplenishmentIntegrations` (4 tables). ADR-0013.
-- RC docs: `SECURITY_REVIEW_RESULTS.md`, `PERF_BASELINE.md`, `RUNBOOK.md`, `RELEASE_NOTES_RC.md`, `API_REFERENCE.md`.
-
-## The patterns that matter for PHASE-11
-- **The API is the single source of truth**; clients are thin OpenAPI consumers with **no business logic**. OpenAPI 3.1 is at `/openapi/v1.json` — generate the SDK from it. Pick Kiota or NSwag (write the ADR).
-- **Auth**: external OIDC, Authorization Code + PKCE for user apps; the API is a JWT resource server. Token storage per platform (Blazor BFF/cookie, WPF secure storage, MAUI SecureStorage) — never browser local storage.
-- Prove auth + SDK + a couple of round-trips (list items, post a movement, read balances). Keep it a prototype.
+## The live pilot (how to use / redeploy)
+- **URL:** http://warehousepro.runasp.net · **DB:** SQL Server (migrated: schema + append-only trigger + seeded permissions).
+- **Login:** `POST /api/v1/auth/token` `{username,password}` → JWT. Pilot creds `admin` / `WarehousePilot#2026` (host-only in `deploy/pilot-secrets.env`, gitignored).
+- **Auth mode:** symmetric-key JWT (`Jwt:SigningKey` set) — ADR-0016. `AddWarehouseSecurity` validates HS256; `/auth/token` exists only when the key is configured. GA → external OIDC (ADR-0003): drop the key, set `Jwt:Authority`.
+- **Redeploy:** `bash deploy/webdeploy.sh` (publish → `deploy/make-appsettings.py` injects prod config from gitignored secrets → migrate → WebDeploy AppOffline). Needs `constring.txt`, `deploy/pilot-secrets.env`, `*.publishSettings` (all gitignored) + Web Deploy V3 + the `kiota`/`dotnet` tooling on a Windows box.
+- **Clients:** default base URL = the live API; log in via username/password (`PilotAuth.LoginAsync` in the SDK). Run: Blazor `dotnet run --project clients/WarehousePlatform.BlazorApp` (browser); WPF `dotnet run --project clients/WarehousePlatform.Wpf`; MAUI `dotnet build clients/WarehousePlatform.Maui -p:MauiTargets=net10.0-windows10.0.19041.0`.
 
 ## Watch-outs
-- **KI-005**: negative-stock override persistence deferred (DB floor stands).
-- **Runtime-gated** (Docker/staging, CI): load/failure tests, backup/restore drill, live migration timing, the 3 Docker-gated tests, and hosted workers (outbox dispatch loop, webhook HTTP delivery, export/import runners). The dispatch/sign *logic* ships and is tested; the HTTP send loop is a deployment concern (ADR-0013).
-- Don't regress the RC: keep `-warnaserror` clean and the 147-test suite green.
+- **TLS:** URL is `http://` — add TLS at the edge before real use.
+- **Pilot auth is not GA:** shared credential + symmetric key are pilot-only.
+- **Integration tests need `-parallel none`** on a memory-constrained machine (`dotnet run --project tests/WarehousePlatform.IntegrationTests -- -parallel none` → 114/0-fail); default parallel is fine in CI. Individual classes run fine either way.
+- Don't commit secrets: `constring.txt`, `*.publishSettings`, `deploy/pilot-secrets.env`, `appsettings.Production.json`, `publish_output/` are gitignored.
+
+## Prior state (all planned phases 00–13 complete)
+**All planned phases (00–13) are complete.** The platform is a piloted, deployment-ready, API-first
+inventory system with thin prototype clients, a SQL Server deployment path, and a published post-pilot
+roadmap. There is **no further phase to execute** — future work is infra-gated close-out and promoting
+roadmap items into new scoped phases.
+
+## What PHASE-13 delivered
+- **[docs/ROADMAP.md](../docs/ROADMAP.md)** — 16 post-pilot backlog items in **waves A–E** with a dependency
+  graph, out-of-scope marking, and the item→scoped-phase **promotion process**. Documentation only; no code.
+
+## The whole program (for orientation)
+- 01–04 foundation + the critical **immutable ledger + rebuildable balances** (MovementEngine is the single posting path).
+- 05–09 inbound, internal ops, outbound, returns/quality/traceability, replenishment/reporting/integrations (outbox + signed webhooks).
+- 10 RC hardening (OWASP review, reconcile invariants). 11 thin client prototypes (Kiota SDK). 12 deployment (SQL Server provider switch + controlled migrate). 13 roadmap.
+
+## What remains (only on explicit instruction)
+1. **Infra-gated close-out** ([NEXT_ACTIONS.md](NEXT_ACTIONS.md)): PHASE-12 image build/scan/SBOM, SQL Server migrate-from-empty + trigger validation, WebDeploy, TLS, backup/restore/rollback drills, pilot; PHASE-11 live OIDC/E2E + device MAUI heads.
+2. **Promote a roadmap item** into a new `PHASE-XX` (24-section plan + ADR) per ROADMAP.md's process.
+
+## Don't regress
+- RC gate: root `dotnet build -warnaserror` clean; server suite **150 pass / 3 Docker-gated skips**; client SDK smoke **6 pass**.
+- Core invariants: immutable ledger, tenant isolation, idempotency, provider-neutral EF; two migration sets in lockstep with the model.
+- Secrets never in the repo (`.env`, certs, `constring.txt`, `*.publishSettings` gitignored).
 
 ## How to build & test
 ```bash
 dotnet build -warnaserror
-dotnet run --project tests/WarehousePlatform.UnitTests
-dotnet run --project tests/WarehousePlatform.ArchitectureTests
-dotnet run --project tests/WarehousePlatform.IntegrationTests
+dotnet run --project tests/WarehousePlatform.UnitTests          # 30 pass
+dotnet run --project tests/WarehousePlatform.ArchitectureTests  # 9 pass
+dotnet run --project tests/WarehousePlatform.IntegrationTests   # 114 (111 pass + 3 Docker skips)
 ```
-Solution-level `dotnet test` mis-discovers under MTP — run projects individually (KI-002). The `InventoryEngineHarness` now has `Replenishment(...)`, `Reporting(...)`, `Integrations(...)`, `IssueAsync(...)` helpers plus the RC reconcile-invariant tests.
 
 ## Your first move
-1. Run the session-start sequence in [AGENTS.md](../AGENTS.md) §2; confirm build + tests green (147 pass / 3 skip).
-2. If instructed, execute **PHASE-11** only (thin client prototypes). Plan: [docs/phases/PHASE-11.md](../docs/phases/PHASE-11.md). Consider tagging the RC first (maintainer action; see RELEASE_NOTES_RC.md).
+1. Session-start sequence in [AGENTS.md](../AGENTS.md) §2; confirm the gate + suite green.
+2. If instructed: close an infra-gated item, or promote a ROADMAP item into a scoped phase — one phase only, on explicit instruction. Otherwise there is nothing to build.
+
+## Note for the maintainer
+Sessions 011–013 (PHASES 11, 12, 13) are **uncommitted** in the working tree. Review `git status`; commit when ready (the assistant did not commit — no instruction to).

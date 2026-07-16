@@ -1,0 +1,86 @@
+name: Release & Deploy
+
+# Runs on a version tag. Build → test → (container: scan + SBOM + push) → deploy to the pilot host
+# (MonsterASP.NET WebDeploy + SQL Server, ADR-0015) with the migration as a gated pre-step → smoke.
+# All host/DB/OIDC secrets come from GitHub Environments/Secrets — never the repo.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet build -c Release -warnaserror
+      - run: dotnet run --project tests/WarehousePlatform.UnitTests -c Release --no-build
+      - run: dotnet run --project tests/WarehousePlatform.ArchitectureTests -c Release --no-build
+      - run: dotnet run --project tests/WarehousePlatform.IntegrationTests -c Release --no-build
+
+  container:
+    needs: build-test
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ghcr.io/${{ github.repository }}-api:${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -f deploy/Dockerfile.api -t "$IMAGE" .
+      - name: Scan image (fail on CRITICAL/HIGH)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          severity: 'CRITICAL,HIGH'
+          exit-code: '1'
+      - name: SBOM (CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE }}
+          format: cyclonedx-json
+          output-file: sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom, path: sbom.cdx.json }
+      - name: Push image
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push "$IMAGE"
+
+  deploy:
+    needs: [build-test]
+    runs-on: windows-latest
+    environment: production          # requires manual approval (GitHub environment protection)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+
+      # Controlled migration step against SQL Server BEFORE the app rolls out. Fails the deploy
+      # (non-zero exit) if migrations don't apply. Take a DB backup first (RUNBOOK).
+      - name: Migrate (SQL Server)
+        env:
+          Database__Provider: SqlServer
+          ConnectionStrings__warehouse: ${{ secrets.SQL_CONNECTION }}
+        run: |
+          dotnet run --project src/Bootstrap/WarehousePlatform.Api -c Release -- migrate
+
+      # WebDeploy (MSDeploy) to MonsterASP.NET using the publish profile secrets.
+      - name: Publish & WebDeploy
+        run: |
+          dotnet publish src/Bootstrap/WarehousePlatform.Api -c Release `
+            /p:DeployOnBuild=true /p:PublishProfile=MonsterASP `
+            /p:Password=${{ secrets.WEBDEPLOY_PASSWORD }} `
+            /p:AllowUntrustedCertificate=true
+
+      - name: Post-deploy smoke
+        shell: bash
+        env:
+          BASE_URL: ${{ secrets.PUBLIC_BASE_URL }}
+        run: ./scripts/smoke.sh

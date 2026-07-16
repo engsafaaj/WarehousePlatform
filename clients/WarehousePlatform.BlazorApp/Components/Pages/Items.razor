@@ -1,0 +1,55 @@
+@page "/items"
+@attribute [Authorize]
+@using WarehousePlatform.Sdk.Models
+@inject ApiClientProvider Api
+
+<h1>@UiStrings.Get("Items")</h1>
+
+<form method="get" class="searchbar">
+    <input name="q" value="@Query" placeholder="@UiStrings.Get("Search")" />
+    <button type="submit">@UiStrings.Get("Search")</button>
+</form>
+
+@if (_error is not null)
+{
+    <div class="error">@_error</div>
+}
+else if (_items is null)
+{
+    <p>…</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr><th>@UiStrings.Get("Sku")</th><th>@UiStrings.Get("Name")</th><th>@UiStrings.Get("Status")</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var i in _items)
+            {
+                <tr><td>@i.Sku</td><td>@i.NameEn</td><td>@i.Status</td></tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")] public string? Query { get; set; }
+
+    private List<ItemListResponse>? _items;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _items = await Api.Create().Api.V1.Items.GetAsync(rc =>
+            {
+                rc.QueryParameters.PageSize = "50";
+                if (!string.IsNullOrWhiteSpace(Query)) rc.QueryParameters.Search = Query;
+            }) ?? [];
+        }
+        catch (WarehouseApiException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+}

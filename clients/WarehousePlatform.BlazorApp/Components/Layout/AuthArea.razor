@@ -1,0 +1,12 @@
+<AuthorizeView>
+    <Authorized>
+        <span class="user">@context.User.Identity?.Name</span>
+        <form method="post" action="/auth/logout" class="inline">
+            <AntiforgeryToken />
+            <button class="linkbtn" type="submit">@UiStrings.Get("SignOut")</button>
+        </form>
+    </Authorized>
+    <NotAuthorized>
+        <a class="lang" href="/login">@UiStrings.Get("SignIn")</a>
+    </NotAuthorized>
+</AuthorizeView>

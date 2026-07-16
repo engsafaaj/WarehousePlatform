@@ -1,0 +1,40 @@
+@page "/"
+@attribute [Authorize]
+@inject ApiClientProvider Api
+
+<h1>@UiStrings.Get("Dashboard")</h1>
+
+@if (_error is not null)
+{
+    <div class="error">@_error</div>
+}
+else if (_d is null)
+{
+    <p>…</p>
+}
+else
+{
+    <div class="tiles">
+        <div class="tile"><span class="k">@UiStrings.Get("TotalOnHand")</span><span class="v">@_d.TotalOnHand</span></div>
+        <div class="tile"><span class="k">@UiStrings.Get("Quarantined")</span><span class="v">@_d.Quarantined</span></div>
+        <div class="tile"><span class="k">@UiStrings.Get("Blocked")</span><span class="v">@_d.Blocked</span></div>
+        <div class="tile"><span class="k">@UiStrings.Get("LedgerEntries")</span><span class="v">@_d.LedgerEntries</span></div>
+        <div class="tile"><span class="k">@UiStrings.Get("BelowMin")</span><span class="v">@_d.BelowMinItems</span></div>
+    </div>
+}
+
+@code {
+    private DashboardInfo? _d;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var stream = await Api.Create().Api.V1.Dashboard.Summary.GetAsync();
+            _d = await ApiReads.ReadAsync<DashboardInfo>(stream);
+        }
+        catch (WarehouseApiException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+}

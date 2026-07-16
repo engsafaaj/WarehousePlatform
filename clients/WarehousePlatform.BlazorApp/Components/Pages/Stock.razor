@@ -1,0 +1,51 @@
+@page "/stock"
+@attribute [Authorize]
+@using WarehousePlatform.Sdk.Models
+@inject ApiClientProvider Api
+
+<h1>@UiStrings.Get("Stock")</h1>
+
+@if (_error is not null)
+{
+    <div class="error">@_error</div>
+}
+else if (_rows is null)
+{
+    <p>…</p>
+}
+else
+{
+    <table>
+        <thead>
+            <tr>
+                <th>@UiStrings.Get("Item")</th><th>@UiStrings.Get("OnHand")</th>
+                <th>@UiStrings.Get("Available")</th><th>@UiStrings.Get("Reserved")</th>
+                <th>@UiStrings.Get("Quarantined")</th><th>@UiStrings.Get("Blocked")</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var b in _rows)
+            {
+                <tr>
+                    <td>@b.ItemId</td><td>@ApiReads.Show(b.OnHand)</td><td>@ApiReads.Show(b.Available)</td>
+                    <td>@ApiReads.Show(b.Reserved)</td><td>@ApiReads.Show(b.Quarantined)</td><td>@ApiReads.Show(b.Blocked)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<BalanceSnapshot>? _rows;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _rows = await Api.Create().Api.V1.Inventory.Balances.GetAsync() ?? [];
+        }
+        catch (WarehouseApiException ex) { _error = ex.Message; }
+        catch (Exception ex) { _error = ex.Message; }
+    }
+}

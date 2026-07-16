@@ -1,0 +1,81 @@
+<Window x:Class="WarehousePlatform.Wpf.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:WarehousePlatform.Wpf"
+        Title="{Binding [AppTitle]}" Height="640" Width="960"
+        FlowDirection="{Binding FlowDirection}">
+    <Window.Resources>
+        <local:UntypedNodeConverter x:Key="Untyped" />
+    </Window.Resources>
+    <DockPanel Margin="10">
+        <!-- Top bar -->
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBlock Text="{Binding [AppTitle]}" FontWeight="Bold" FontSize="16" VerticalAlignment="Center" Margin="0,0,16,0" />
+            <StackPanel Orientation="Horizontal" Visibility="{Binding IsSignedOut, Converter={x:Static local:BoolToVis.Instance}}">
+                <TextBox Width="120" VerticalContentAlignment="Center" Margin="0,0,4,0"
+                         Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" ToolTip="{Binding [Username]}" />
+                <PasswordBox x:Name="PwdBox" Width="120" VerticalContentAlignment="Center" Margin="0,0,4,0"
+                             PasswordChanged="PwdBox_PasswordChanged" />
+                <Button Content="{Binding [SignIn]}" Command="{Binding SignInCommand}" Margin="4,0" Padding="8,3" />
+            </StackPanel>
+            <Button Content="{Binding [SignOut]}" Command="{Binding SignOutCommand}" Visibility="{Binding IsSignedIn, Converter={x:Static local:BoolToVis.Instance}}" Margin="4,0" Padding="8,3" />
+            <Button Content="{Binding [Language]}" Command="{Binding ToggleLanguageCommand}" Margin="12,0,4,0" Padding="8,3" />
+            <Ellipse Width="12" Height="12" VerticalAlignment="Center" Margin="12,0,4,0"
+                     Fill="{Binding Connected, Converter={x:Static local:BoolToBrush.Instance}}" />
+        </StackPanel>
+
+        <!-- Status bar -->
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" Foreground="#C00" Margin="0,8,0,0" TextWrapping="Wrap" />
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="320" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: reads -->
+            <DockPanel Grid.Column="0" Margin="0,0,10,0">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                    <Button Content="{Binding [Dashboard]}" Command="{Binding LoadDashboardCommand}" Margin="0,0,6,0" Padding="8,3" />
+                    <Button Content="{Binding [Items]}" Command="{Binding LoadItemsCommand}" Margin="0,0,6,0" Padding="8,3" />
+                    <Button Content="{Binding [Stock]}" Command="{Binding LoadStockCommand}" Padding="8,3" />
+                </StackPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{Binding Dashboard}" Margin="0,0,0,8" TextWrapping="Wrap" />
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <DataGrid Grid.Row="0" ItemsSource="{Binding Items}" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,0,0,6">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{Binding DataContext.[Sku], RelativeSource={RelativeSource AncestorType=Window}}" Binding="{Binding Sku}" Width="120" />
+                            <DataGridTextColumn Header="{Binding DataContext.[Name], RelativeSource={RelativeSource AncestorType=Window}}" Binding="{Binding NameEn}" Width="*" />
+                            <DataGridTextColumn Header="{Binding DataContext.[Status], RelativeSource={RelativeSource AncestorType=Window}}" Binding="{Binding Status}" Width="100" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <DataGrid Grid.Row="1" ItemsSource="{Binding Balances}" AutoGenerateColumns="False" IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{Binding DataContext.[Item], RelativeSource={RelativeSource AncestorType=Window}}" Binding="{Binding ItemId}" Width="*" />
+                            <DataGridTextColumn Header="{Binding DataContext.[OnHand], RelativeSource={RelativeSource AncestorType=Window}}" Binding="{Binding OnHand, Converter={StaticResource Untyped}}" Width="90" />
+                            <DataGridTextColumn Header="{Binding DataContext.[Available], RelativeSource={RelativeSource AncestorType=Window}}" Binding="{Binding Available, Converter={StaticResource Untyped}}" Width="90" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </DockPanel>
+
+            <!-- Right: receive (the one write op) -->
+            <StackPanel Grid.Column="1">
+                <TextBlock Text="{Binding [Receive]}" FontWeight="Bold" Margin="0,0,0,6" />
+                <TextBlock Text="{Binding [Warehouse]}" />
+                <TextBox Text="{Binding ReceiveWarehouseId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" />
+                <TextBlock Text="{Binding [Item]}" />
+                <TextBox Text="{Binding ReceiveItemId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" />
+                <TextBlock Text="{Binding [Location]}" />
+                <TextBox Text="{Binding ReceiveLocationId, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6" />
+                <TextBlock Text="{Binding [Quantity]}" />
+                <TextBox Text="{Binding ReceiveQuantity, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                <Button Content="{Binding [Submit]}" Command="{Binding ReceiveCommand}" Padding="8,4" />
+            </StackPanel>
+        </Grid>
+    </DockPanel>
+</Window>

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
+using WarehousePlatform.Api;
 using WarehousePlatform.Api.Endpoints;
 using WarehousePlatform.Api.HealthChecks;
 using WarehousePlatform.BuildingBlocks.Domain;
@@ -23,10 +24,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddSingleton<IClock, UtcClock>();
 
-// Persistence — PostgreSQL is the primary provider (ADR-0002).
-var connectionString = builder.Configuration.GetConnectionString("warehouse")
-    ?? "Host=localhost;Database=warehouse;Username=postgres";
-builder.Services.AddDbContext<WarehouseDbContext>(options => options.UseNpgsql(connectionString));
+// Persistence — provider selected by config (Postgres primary/dev; SQL Server deploy target). ADR-0002/0015.
+builder.Services.AddWarehouseDatabase(builder.Configuration);
 builder.Services.AddScoped<WarehousePlatform.Persistence.Inventory.MovementEngine>();
 builder.Services.AddScoped<WarehousePlatform.Persistence.Inventory.InventoryReconciliation>();
 builder.Services.AddScoped<WarehousePlatform.Persistence.Inbound.InboundService>();
@@ -46,6 +45,14 @@ builder.Services.AddHealthChecks()
 
 var app = builder.Build();
 
+// Controlled migration deploy step (AGENTS.md §9, ADR-0015): `WarehousePlatform.Api migrate` applies
+// the configured provider's migration set + seeds the permission catalog, then exits with 0/1.
+// Production NEVER auto-migrates on a normal startup — this gated command is the only path.
+if (args.Contains("migrate", StringComparer.OrdinalIgnoreCase))
+{
+    return await MigrationRunner.RunAsync(app.Services, app.Logger);
+}
+
 app.UseExceptionHandler();
 app.UseWarehouseSecurity();
 
@@ -56,6 +63,7 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check 
 
 app.MapGet("/api/v1/ping", (IClock clock) => Results.Ok(new PingResponse("ok", clock.UtcNow))).AllowAnonymous();
 
+app.MapAuthEndpoints(app.Configuration);
 app.MapMeEndpoints();
 app.MapOrganizationEndpoints();
 app.MapIdentityEndpoints();
@@ -92,6 +100,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.Run();
+return 0;
 
 internal sealed record PingResponse(string Status, DateTimeOffset Utc);
 

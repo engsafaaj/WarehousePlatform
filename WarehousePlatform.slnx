@@ -52,6 +52,7 @@
     <Project Path="src/Modules/Warehouses/WarehousePlatform.Modules.Warehouses.Domain/WarehousePlatform.Modules.Warehouses.Domain.csproj" />
   </Folder>
   <Folder Name="/src/Persistence/">
+    <Project Path="src/Persistence/WarehousePlatform.Persistence.SqlServer/WarehousePlatform.Persistence.SqlServer.csproj" />
     <Project Path="src/Persistence/WarehousePlatform.Persistence/WarehousePlatform.Persistence.csproj" />
   </Folder>
   <Folder Name="/tests/">

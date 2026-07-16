@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:models="clr-namespace:WarehousePlatform.Sdk.Models;assembly=WarehousePlatform.Sdk"
+             x:Class="WarehousePlatform.Maui.MainPage"
+             FlowDirection="{Binding FlowDirection}"
+             Title="{Binding [AppTitle]}">
+    <ScrollView>
+        <VerticalStackLayout Padding="16" Spacing="10">
+
+            <HorizontalStackLayout Spacing="10">
+                <Label Text="{Binding ConnectionText}" VerticalOptions="Center" />
+                <Label Text="{Binding QueueDepth, StringFormat='⏳ {0}'}" VerticalOptions="Center" />
+                <Button Text="{Binding [Language]}" Command="{Binding ToggleLanguageCommand}" />
+                <Button Text="{Binding [SignOut]}" Command="{Binding SignOutCommand}" IsVisible="{Binding IsSignedIn}" />
+            </HorizontalStackLayout>
+
+            <!-- Login (username/password against the pilot API) -->
+            <VerticalStackLayout Spacing="6" IsVisible="{Binding IsSignedOut}">
+                <Entry Text="{Binding Username}" Placeholder="{Binding [Username]}" />
+                <Entry Text="{Binding Password}" Placeholder="{Binding [Password]}" IsPassword="True" />
+                <Button Text="{Binding [SignIn]}" Command="{Binding SignInCommand}" />
+            </VerticalStackLayout>
+
+            <HorizontalStackLayout Spacing="8">
+                <Button Text="{Binding [Dashboard]}" Command="{Binding LoadDashboardCommand}" />
+                <Button Text="{Binding [Items]}" Command="{Binding LoadItemsCommand}" />
+                <Button Text="{Binding [Stock]}" Command="{Binding LoadStockCommand}" />
+            </HorizontalStackLayout>
+
+            <Label Text="{Binding Dashboard}" />
+            <Label Text="{Binding Status}" TextColor="#C00" />
+
+            <Label Text="{Binding [Items]}" FontAttributes="Bold" />
+            <CollectionView ItemsSource="{Binding Items}" HeightRequest="180">
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="models:ItemListResponse">
+                        <Grid Padding="2" ColumnDefinitions="120,*,90">
+                            <Label Grid.Column="0" Text="{Binding Sku}" />
+                            <Label Grid.Column="1" Text="{Binding NameEn}" />
+                            <Label Grid.Column="2" Text="{Binding Status}" />
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+
+            <Label Text="{Binding [Receive]}" FontAttributes="Bold" />
+            <Entry Text="{Binding ReceiveWarehouseId}" Placeholder="{Binding [Warehouse]}" />
+            <Entry Text="{Binding ReceiveItemId}" Placeholder="{Binding [ScanOrType]}" />
+            <Entry Text="{Binding ReceiveLocationId}" Placeholder="{Binding [Location]}" />
+            <Entry Text="{Binding ReceiveQuantity}" Placeholder="{Binding [Quantity]}" Keyboard="Numeric" />
+            <Button Text="{Binding [Submit]}" Command="{Binding ReceiveCommand}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
